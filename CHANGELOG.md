@@ -22,6 +22,15 @@ here.
 
 ## [Unreleased]
 
+### Plugin 0.2.6
+
+Needs **urbex 0.1.0 or later, major 0**; `urbex restore platform` needs
+the release after 0.2.0.
+
+- **Added**: the `cli` skill asks the user before `urbex restore platform
+  --yes`, as for a whole machine, and runs `urbex bootstrap` after it
+  (urbforge/urbex-cli#122).
+
 ### Plugin 0.2.5
 
 Needs **urbex 0.1.0 or later, major 0**; the file layer of the backups
