@@ -1014,7 +1014,11 @@ restic runs from the image the backup Stacks use, with the repository,
 never on a command line. Whatever changed after the backup is lost. The
 forge's GitOps repo is the backup's too: **run `urbex bootstrap`
 afterwards**, which pushes the working copy's newer commits back and sets
-Komodo's resources from `urbex.platform.yaml` again. A full-loss rebuild,
+Komodo's resources from `urbex.platform.yaml` again. Komodo's database is
+the backup's as well: an environment destroyed since the backup is back in
+Komodo - its Servers, Stacks and the reconciler's graph - without its
+machines, which the restore doesn't touch; run `urbex destroy <env>` for it
+again. A full-loss rebuild,
 on a new node, is
 [urbforge/urbex-cli#123](https://github.com/urbforge/urbex-cli/issues/123).
 
