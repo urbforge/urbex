@@ -1001,8 +1001,10 @@ platform, as one backup run left them
      live file, and starts it;
    - **Keycloak**: stops Keycloak, recreates its database from the
      backup's `pg_dump`, and starts it;
-   - **Komodo**: restores its database from its own backup, the newest in
-     the snapshot, with Komodo's CLI (`km database restore`);
+   - **Komodo**: copies its database as it is now into Komodo's own
+     backups folder (`/etc/komodo/backups`), empties it, and restores it
+     from its own backup, the newest in the snapshot, with Komodo's CLI
+     (`km database restore`); if that fails, the copy is put back;
 
    and starts Komodo Core again - also when a restore failed, which it
    then names.
