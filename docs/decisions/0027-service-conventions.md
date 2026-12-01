@@ -119,10 +119,12 @@ fails when an entry - or a container in any compose file - lacks them.
   or the gateway when that is empty.
 - **Every LXC resolves through Technitium only** - its nameserver, in
   Proxmox and in `/etc/resolv.conf`. Technitium's own LXC resolves
-  through the forwarders (it can't use itself before it runs), and so
-  does urbex's LXC template, built before Technitium exists. Bootstrap
-  installs Technitium first, with its forwarders from its first start,
-  then configures the other LXCs.
+  through itself, then the forwarders: it needs the internal names too
+  (its Komodo agent connects by name), and on the first bootstrap it
+  runs before Technitium does; no Alpine image runs there. urbex's LXC
+  template, built before Technitium exists, uses the forwarders.
+  Bootstrap installs Technitium first, with its forwarders from its
+  first start, then configures the other LXCs.
 
   *Amended (2026-12-01).* The forwarders were the LXCs' second
   nameserver, a fallback so that public names kept resolving while
@@ -139,9 +141,9 @@ fails when an entry - or a container in any compose file - lacks them.
   fallback was worth.
 
   **The cost**: Technitium is a single point of failure for every
-  LXC's DNS. While it is down, nothing on the LXCs resolves - internal
-  names and public ones: image pulls, `apt`, the Cloudflare tunnel's
-  reconnections, the Cloudflare API from Komodo's Actions. Komodo's
+  LXC's DNS. While it is down, nothing on the other LXCs resolves -
+  internal names and public ones: image pulls, `apt`, the Cloudflare
+  tunnel's reconnections, the Cloudflare API from Komodo's Actions. Komodo's
   agents already needed it for internal names. Watching it comes with
   [urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185):
   a `urbex doctor` check, and a Grafana alert when it stops answering.
