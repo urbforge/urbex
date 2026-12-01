@@ -147,9 +147,12 @@ fails when an entry - or a container in any compose file - lacks them.
   agents already needed it for internal names. Watching it comes with
   [urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185):
   a `urbex doctor` check, and a Grafana alert when it stops answering.
-  Proxmox applies a running LXC's new nameserver only at its next start,
-  so `urbex bootstrap` and `urbex apply` also write it to the LXCs'
-  `/etc/resolv.conf`.
+  Proxmox applies a running LXC's new nameserver only at its next start:
+  Terraform restarts the LXC to apply it - once, the first time `urbex
+  bootstrap` (the platform's LXCs) or `urbex apply` (an environment's)
+  runs after the change, one LXC at a time, for 10-20 seconds each. Both
+  commands also write the nameservers to the machines'
+  `/etc/resolv.conf`, inside Proxmox's block.
 - **The CLI checks before it trusts an address.** It runs on the
   operator's machine, outside the platform, and keeps taking the LXCs'
   addresses from the platform config and the allocation ledger. Before
