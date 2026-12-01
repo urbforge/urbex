@@ -5,7 +5,12 @@
 Proposed; amended by its first implementation task
 (urbforge/urbex-cli#121): the Proxmox layer runs with a dedicated
 backup token, not the platform's (point 3), and Komodo's database is
-dumped with Komodo's own backup (point 1). The first task of E3, *Backups and restore*
+dumped with Komodo's own backup (point 1); and by its monitoring
+(urbforge/urbex-cli#124): each run rereads every machine's last backup
+from the storage and from restic and keeps it in Komodo, where `urbex
+status` and `urbex doctor` read it, and `urbex doctor` learns whether the
+bucket or the share answers from the last run, which reaches them from
+the platform (point 8). The first task of E3, *Backups and restore*
 (urbforge/redemptor#31); the implementation tasks follow it. Builds on
 [ADR-0027](0027-service-conventions.md) (every service through Komodo,
 monitored in Grafana), [ADR-0028](0028-application-model.md) (named

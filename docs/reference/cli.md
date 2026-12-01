@@ -102,7 +102,14 @@ fails for no clear reason.
     the share bound into the forge's, Komodo's and Keycloak's LXCs (the
     `pct set` commands still to run); then a `warn` until
     `backupSecretsStored` says the age key and the backup password are
-    stored off the platform.
+    stored off the platform;
+  - the last backups, with a layer on and Komodo's keys: `warn` before
+    the backup Action's first run; `fail` when its last run failed -
+    naming what failed: a bucket or a share that doesn't answer, a
+    storage that refuses a backup, a dump - or a machine's last backup in
+    a layer is older than 36 hours (or it has none, 36 hours after the
+    layer started backing it up); see [the backups
+    alert](../cookbook.md#the-backups-alert).
 - **project**, run in a project's folder (with `urbex.yaml`, or
   `--file`): whether `urbex.yaml` is committed in the git repository at
   `--repo-dir`. A `warn`, not a `fail`: a project already on Forgejo no
@@ -639,7 +646,10 @@ urbex status --progress [--watch] [--events json]
 Without `<env>`: the platform and everything on it - which base-service
 LXCs exist on Proxmox, every address of the platform (by internal name,
 on the LAN and, with Cloudflare, public - a name whose record is missing
-or points elsewhere says so), what is backed up, where the logins are, and every project
+or points elsewhere says so), what is backed up - and each machine's last
+backup of each kind (`proxmox`, `files`) with its size, marked when it is
+older than 36 hours, and the backup Action's last run, with what failed -
+where the logins are, and every project
 environment of the GitOps repo: per service its LAN address, its public
 address (the tunnel's route, or the web frontend's Worker), the version
 it is set to, its Stack's state in Komodo, and its internal name,
@@ -662,6 +672,13 @@ Endpoints:
   Loki                         http://loki.urbex.example.com:3100           http://192.168.1.204:3100              https://loki-urbex.example.com  (public: behind Cloudflare Access; push internal only)
 
 Backups: the platform and projects machines with vzdump to pbs; the forge's, Komodo's and Keycloak's data with restic to s3:https://s3.eu-central-003.backblazeb2.com/my-bucket/urbex, every day at 03:00 Europe/Rome
+  acme-app-api-prod        proxmox  2026-12-02 03:04  412.3 MB
+  urbex-gitea              proxmox  2026-12-02 03:01  2.1 GB
+                           files    2026-12-02 03:12  1.4 GB
+  urbex-komodo             proxmox  2026-12-02 03:02  1.8 GB
+                           files    2026-12-02 03:13  25.6 MB
+  ...
+  last run 2026-12-02 03:15: ok
 
 Logins: Forgejo and Komodo urbex-admin, Grafana admin, Keycloak admin, Technitium admin; passwords in ~/.urbex/credentials.yaml
 (forgeAdminPassword, komodoAdminPassword, grafanaAdminPassword, keycloakAdminPassword, technitiumAdminPassword).
@@ -714,6 +731,12 @@ Without `<env>`:
     "users": [ { "service": "gitea", "user": "urbex-admin", "passwordKey": "forgeAdminPassword" } ]
   },
   "backups": "the forge's, Komodo's and Keycloak's data with restic to share:nas/urbex, every day at 03:00 Etc/UTC",
+  "lastBackups": {
+    "machines": [
+      { "machine": "urbex-gitea", "layer": "files", "at": "2026-12-02T03:12:40Z", "size": 1412345678, "since": "2026-11-28T03:00:12Z", "stale": false }
+    ],
+    "lastRun": { "at": "2026-12-02T03:15:02Z", "ok": true }
+  },
   "projects": [
     {
       "project": "acme-app",
