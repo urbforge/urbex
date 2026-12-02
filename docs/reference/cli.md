@@ -962,9 +962,78 @@ resource pool, its storages, the token and the Debian template
 ## `urbex restore`
 
 ```
+urbex restore platform [--at <time>] [--only <services>] [--gitops-repo <dir>] [--yes]
 urbex restore <env|platform> --machine <name> --from proxmox [--at <time>]
               [--storage <storage>] [--file <path>] [--gitops-repo <dir>] [--yes]
 ```
+
+### The platform's data, from the file layer
+
+`urbex restore platform` puts the forge's, Komodo's and Keycloak's data
+back from the file layer of the backups
+([`backups.files`](platform-config.md#backups), restic), into the running
+platform, as one backup run left them
+([ADR-0036](../decisions/0036-backups-and-restore.md), point 7):
+
+1. Lists the platform's snapshots in the repository, from the first
+   service's LXC, and groups them into backup runs (snapshots less than
+   two hours apart).
+2. Picks the newest run that has a snapshot of each service to restore -
+   the three, or those of `--only` - or the newest at or before `--at`:
+   the forge, Komodo and Keycloak then agree with each other. With none,
+   it says so and lists the runs there are.
+3. Says which snapshots it restores. Without `--yes` it stops here:
+
+   ```text
+   The backup run of 2026-11-29 06:12 CET:
+     gitea     snapshot 4f1c2a9e of 2026-11-29 06:10:41
+     komodo    snapshot 9b07d3c1 of 2026-11-29 06:11:30
+     keycloak  snapshot e52a8f04 of 2026-11-29 06:12:02
+   Restoring replaces their data with the backup's: whatever changed since 2026-11-29 06:12 is lost - in the forge, the GitOps repo's newer commits too.
+   Komodo Core is stopped meanwhile. Run again with --yes to restore.
+   ```
+
+4. With `--yes`, on the services' LXCs, over SSH as `urbex bootstrap`:
+   stops Komodo Core, so that nothing is redeployed meanwhile; then
+   - **the forge**: stops Forgejo, restores its volume as it was
+     (files added since are removed), puts the consistent copy of its
+     database the backup took (`urbex-dumps/gitea.db`) in place of the
+     live file, and starts it;
+   - **Keycloak**: stops Keycloak, recreates its database from the
+     backup's `pg_dump`, and starts it;
+   - **Komodo**: copies its database as it is now into Komodo's own
+     backups folder (`/etc/komodo/backups`), empties it, and restores it
+     from its own backup, the newest in the snapshot, with Komodo's CLI
+     (`km database restore`); if that fails, the copy is put back;
+
+   and starts Komodo Core again - also when a restore failed, which it
+   then names.
+
+restic runs from the image the backup Stacks use, with the repository,
+`backupPassword` and the bucket's key from the workspace's credentials,
+never on a command line. Whatever changed after the backup is lost. The
+forge's GitOps repo is the backup's too: **run `urbex bootstrap`
+afterwards**, which pushes the working copy's newer commits back and sets
+Komodo's resources from `urbex.platform.yaml` again. Komodo's database is
+the backup's as well: an environment destroyed since the backup is back in
+Komodo - its Servers, Stacks and the reconciler's graph - without its
+machines, which the restore doesn't touch; run `urbex destroy <env>` for it
+again. A full-loss rebuild,
+on a new node, is
+[urbforge/urbex-cli#123](https://github.com/urbforge/urbex-cli/issues/123).
+
+| Flag | Meaning |
+|---|---|
+| `--at <time>` | The newest run at or before this time, as below. Default: the newest. |
+| `--only <services>` | Only these, comma-separated: `gitea` (or `forgejo`), `komodo`, `keycloak`. Default: the three. |
+| `--from files` | The file layer: the default without `--machine`. |
+| `--yes` | Confirm. Without it, nothing changes. |
+
+Needs: `URBEX_BACKUP_PASSWORD`, and for a bucket
+`URBEX_BACKUP_S3_ACCESS_KEY_ID` and `URBEX_BACKUP_S3_SECRET_ACCESS_KEY`;
+`ansible-playbook` and the SSH key, as `urbex bootstrap`.
+
+### A whole machine, from the Proxmox layer
 
 Restores one whole machine of the platform or of an environment from the
 Proxmox layer of the backups ([ADR-0036](../decisions/0036-backups-and-restore.md),
@@ -1007,7 +1076,7 @@ restored project machine as it is.
 | Flag | Meaning |
 |---|---|
 | `--machine <name>` | The machine to restore. Required. |
-| `--from proxmox` | The backups' layer. Required; only `proxmox` for now - the file layer (restic) comes with its own restore. |
+| `--from proxmox` | The backups' layer. Required with `--machine`. |
 | `--at <time>` | The newest backup at or before this time: `"2026-11-25 06:00"` (the local time of the machine running `urbex`), RFC 3339 (`2026-11-25T05:00:00Z`), or a date, meaning the end of that day. Default: the newest. |
 | `--storage <storage>` | The Proxmox storage holding the backups. Default: `backups.proxmox.storage`. |
 | `--file <path>` | The app manifest, for an environment. Default: `urbex.yaml`. |
