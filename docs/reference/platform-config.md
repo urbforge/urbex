@@ -257,10 +257,10 @@ after the dumps and the Proxmox layer:
 A machine that fails doesn't stop the others; a failure fails the run in
 Komodo and goes to Loki, as the Proxmox layer's. Removing `target` and
 running `urbex bootstrap` removes the Stacks and the variables; the
-repository stays where it is. Restoring the platform from the file layer
-(`urbex restore platform`) is the next step
-([urbforge/urbex-cli#122](https://github.com/urbforge/urbex-cli/issues/122)):
-until then, `restic restore` from a backup Stack restores files by hand.
+repository stays where it is. `urbex restore platform` puts the forge's,
+Komodo's and Keycloak's data back from it, as one backup run left them
+([reference](cli.md#the-platforms-data-from-the-file-layer)); a single
+file comes back by hand, with `restic restore` from a backup Stack.
 The projects' databases and volumes come with
 [urbforge/urbex-cli#123](https://github.com/urbforge/urbex-cli/issues/123).
 

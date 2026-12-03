@@ -109,9 +109,11 @@ a yes for that command:
 - `urbex release` (it tags a version on Forgejo; versions are never
   reused);
 - `urbex destroy <env>`, `urbex teardown --yes`;
-- `urbex restore ... --yes` (it replaces a whole machine with its backup:
-  whatever changed since is lost) - run it first without `--yes`, which
-  says which backup it would restore, and show that to the user;
+- `urbex restore ... --yes` (it replaces a whole machine, or with
+  `urbex restore platform` the forge's, Komodo's and Keycloak's data,
+  with the backup's: whatever changed since is lost) - run it first
+  without `--yes`, which says which backup it would restore, and show
+  that to the user; after `urbex restore platform`, run `urbex bootstrap`;
 - any `--delete-data` (it deletes data, nothing is kept) or
   `--allow-major` (the data may need a migration first);
 - `urbex secret set` or `unset` in prod;
