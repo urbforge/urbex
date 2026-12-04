@@ -14,6 +14,10 @@ Refined by [ADR-0028](0028-application-model.md): a project's
 database is an application in its stack; applications can also be
 exposed behind Access.
 
+Amended on 2026-12-01 ([urbforge/urbex-cli#182](https://github.com/urbforge/urbex-cli/issues/182)):
+every LXC resolves through Technitium only, without the forwarders as a
+fallback - see *Internal DNS* below.
+
 ## Context
 
 Urbex runs two families of services: the platform's (Gitea, Komodo,
@@ -113,10 +117,42 @@ fails when an entry - or a container in any compose file - lacks them.
 - **Everything else is forwarded**: Technitium forwards names outside
   its zone to `dns.forwarders`, by default `proxmox.network.dnsServers`,
   or the gateway when that is empty.
-- **Every LXC resolves through Technitium**, then the forwarders as a
-  fallback: if Technitium is down, public names keep working and
-  internal ones fail, rather than every lookup. Bootstrap brings
-  Technitium up before configuring the other LXCs.
+- **Every LXC resolves through Technitium only** - its nameserver, in
+  Proxmox and in `/etc/resolv.conf`. Technitium's own LXC resolves
+  through itself, then the forwarders: it needs the internal names too
+  (its Komodo agent connects by name), and on the first bootstrap it
+  runs before Technitium does; no Alpine image runs there. urbex's LXC
+  template, built before Technitium exists, uses the forwarders.
+  Bootstrap installs Technitium first, with its forwarders from its
+  first start, then configures the other LXCs.
+
+  *Amended (2026-12-01).* The forwarders were the LXCs' second
+  nameserver, a fallback so that public names kept resolving while
+  Technitium was down. But musl - the C library of Alpine images - asks
+  every nameserver at once and takes the first answer, and the
+  forwarders answer NXDOMAIN for internal names: measured on the e2e
+  platform with a forwarder answering first, an Alpine client missed an
+  internal name 200 times in 200 on the host's network and on Docker's
+  default bridge, and 19 in 200 on a compose network (Docker's DNS
+  forwards to the same servers); glibc never did, and with Technitium
+  alone musl never did either
+  ([urbforge/urbex-cli#182](https://github.com/urbforge/urbex-cli/issues/182)).
+  An intermittent wrong answer for internal names is worse than the
+  fallback was worth.
+
+  **The cost**: Technitium is a single point of failure for every
+  LXC's DNS. While it is down, nothing on the other LXCs resolves -
+  internal names and public ones: image pulls, `apt`, the Cloudflare
+  tunnel's reconnections, the Cloudflare API from Komodo's Actions. Komodo's
+  agents already needed it for internal names. Watching it comes with
+  [urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185):
+  a `urbex doctor` check, and a Grafana alert when it stops answering.
+  Proxmox applies a running LXC's new nameserver only at its next start:
+  Terraform restarts the LXC to apply it - once, the first time `urbex
+  bootstrap` (the platform's LXCs) or `urbex apply` (an environment's)
+  runs after the change, one LXC at a time, for 10-20 seconds each. Both
+  commands also write the nameservers to the machines'
+  `/etc/resolv.conf`, inside Proxmox's block.
 - **The CLI checks before it trusts an address.** It runs on the
   operator's machine, outside the platform, and keeps taking the LXCs'
   addresses from the platform config and the allocation ledger. Before
