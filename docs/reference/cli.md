@@ -986,6 +986,7 @@ resource pool, its storages, the token and the Debian template
 
 ```
 urbex restore platform [--at <time>] [--only <services>] [--gitops-repo <dir>] [--yes]
+urbex restore <env> [--app <name>] [--at <time>] [--file <path>] [--gitops-repo <dir>] [--yes]
 urbex restore <env|platform> --machine <name> --from proxmox [--at <time>]
               [--storage <storage>] [--file <path>] [--gitops-repo <dir>] [--yes]
 ```
@@ -1055,6 +1056,87 @@ on a new node, is
 Needs: `URBEX_BACKUP_PASSWORD`, and for a bucket
 `URBEX_BACKUP_S3_ACCESS_KEY_ID` and `URBEX_BACKUP_S3_SECRET_ACCESS_KEY`;
 `ansible-playbook` and the SSH key, as `urbex bootstrap`.
+
+### An environment's data, from the file layer
+
+`urbex restore <env>` puts an environment's data back from the file layer
+of the backups, into the running environment, as one backup run left it
+([ADR-0036](../decisions/0036-backups-and-restore.md), points 4 and 7):
+each application's named volumes, and each PostgreSQL's databases from
+their dumps.
+
+What the file layer copies of a project: with
+[`backups.files`](platform-config.md#backups) on, `urbex apply <env>`
+puts a backup Stack, `urbex-backup-<machine>`, on each machine of the
+environment with named volumes - restic next to the data - and the daily
+backup run copies, after the dumps:
+
+- each named volume, but those with
+  [`backup: false`](manifest.md#volumes) - a cache, what can be rebuilt -
+  and never a share;
+- a PostgreSQL's volume (`provides: postgres`) as its dumps
+  (`urbex-dumps/<database>.dump`, one per database), never its live
+  data directory;
+- after the application's [`backup.before`](manifest.md#backup), if it
+  has one, run in its container: a flush to disk, a dump of its own. If
+  it fails, the run reports it and copies the volumes anyway.
+
+With a share target, each such machine needs the share bound, as the
+platform's: `urbex apply` prints the `pct set` command (run it on the
+node, as root, then `urbex apply <env>` again); until then that
+machine's backup Stack waits, not its applications. A VM can't have the
+node's folder bound: with a share target its data is left to the Proxmox
+layer; a bucket target copies it. The snapshots are tagged `project`,
+`project:<name>` and `env:<env>`, in the platform's one repository, with
+the same retention. `urbex destroy <env>` removes the backup Stacks with
+the environment; the snapshots stay until the retention forgets them.
+
+The restore:
+
+1. Lists the environment's snapshots, from one of its backup Stacks, and
+   groups them into backup runs (snapshots less than two hours apart).
+2. Picks the newest run that has a snapshot of each machine to restore -
+   all the environment's applications with data, or `--app`'s - or the
+   newest at or before `--at`. With none, it says so and lists the runs
+   there are.
+3. Says what it restores and what it stops. Without `--yes` it stops
+   here:
+
+   ```text
+   The backup run of 2026-12-04 06:14 CET:
+     db           its databases, from their dumps, snapshot 3e9a01bc of 2026-12-04 06:13:52
+     files        its volumes, snapshot a71c5d20 of 2026-12-04 06:14:10
+   Restoring replaces their data with the backup's: whatever changed since 2026-12-04 06:14 is lost.
+   Stopped meanwhile: shop-files-prod.
+   Run again with --yes to restore.
+   ```
+
+4. With `--yes`, through Komodo: stops the applications restored and
+   those that use a PostgreSQL restored (Komodo's *Stop*: the reconciler
+   leaves them alone); then
+   - **an application's volume**: emptied and restored as it was - files
+     added since the backup go;
+   - **a PostgreSQL**: its dumps restored into its volume, then, in its
+     running container, each database dropped (its connections closed)
+     and recreated from its dump with `pg_restore`; the server's data
+     directory is never replaced, so the roles `urbex apply` made stay;
+
+   and starts what it stopped again - also when a restore failed, which
+   it then names.
+
+restic runs in the backup Stacks, with the repository, `backupPassword`
+and the bucket's key from Komodo's variables, never on a command line.
+Whatever changed after the backup is lost.
+
+| Flag | Meaning |
+|---|---|
+| `--app <name>` | Only this application's data, or its group's (`lxc:`). Default: every application with data. |
+| `--at <time>` | The newest run at or before this time, as below. Default: the newest. |
+| `--file <path>` | The manifest. Default: `urbex.yaml`. |
+| `--yes` | Confirm. Without it, nothing changes. |
+
+Needs: Komodo's API key (`URBEX_KOMODO_API_KEY`, `URBEX_KOMODO_API_SECRET`),
+as `urbex status`.
 
 ### A whole machine, from the Proxmox layer
 
