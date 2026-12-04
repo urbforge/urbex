@@ -70,6 +70,7 @@ copy of the GitOps repo.
 - [The reconciler holds applications back](#the-reconciler-holds-applications-back)
 - [The reconciler is not running](#the-reconciler-is-not-running)
 - [A disk is filling up, or a machine is running out of memory](#a-disk-is-filling-up-or-a-machine-is-running-out-of-memory)
+- [The backups alert](#the-backups-alert)
 - [Get the alerts on Telegram or Discord](#get-the-alerts-on-telegram-or-discord)
 - [An LXC was recreated](#an-lxc-was-recreated)
 - [Bootstrap was interrupted](#bootstrap-was-interrupted)
@@ -1556,6 +1557,53 @@ An LXC that stops reporting, stopped or destroyed, raises nothing.
 
 The alerts show in Grafana (Alerting, Alert rules), and in a chat once
 you [get them on Telegram or Discord](#get-the-alerts-on-telegram-or-discord).
+
+## The backups alert
+
+Grafana alerts on the backups (folder `urbex`, group `urbex-backups`),
+from what the backup Action `urbex-backup` reads after each daily run:
+each machine's last backup in each layer that runs - `proxmox` (vzdump,
+from the storage's list of backups) and `files` (restic, from its
+snapshots) - and whether the run succeeded.
+
+| Alert | When | Severity |
+|---|---|---|
+| A machine has no recent backup | a machine's last backup in a layer is older than 36 hours - or, for one without any, the layer has backed it up for 36 hours | `critical` |
+| The last backup run failed | anything in the last run failed: a dump, a vzdump, restic, the retention, reading the backups back | `warning` |
+
+Start from what failed:
+
+```sh
+urbex status     # each machine's last backups, and the last run's failures
+urbex doctor     # the backup token, the storage, the password, the share, the last backups
+```
+
+Each failure is also an error line in Grafana, `{source="urbex-backup",
+level="error"}`, and the Action's last run is in Komodo ("Actions",
+`urbex-backup`). The usual causes:
+
+- **The storage or the bucket doesn't answer**: a Proxmox Backup Server
+  that is off, a share no longer mounted on the node, a bucket's key
+  revoked. `urbex doctor` checks the storage and the token's privileges;
+  restic's error is in the failure (`unable to open repository`, `403`).
+- **A full storage**: vzdump fails with `No space left on device`. Free
+  space there, or lower `backups.proxmox.keep` (see
+  [the platform config](reference/platform-config.md#backups)).
+- **A database not dumped**: its Stack was down; the machine is still
+  backed up, with its last good dump.
+- **A machine that is new or was down**: one without a backup is
+  alerted 36 hours after the layer started backing it up.
+
+Once fixed, run the Action again in Komodo ("Actions", `urbex-backup`,
+Run) rather than waiting for the night: the alert resolves at Grafana's
+next evaluation (every 5 minutes) after a run that succeeds. If the
+Action doesn't run at all - Komodo Core down, the Procedure `urbex-backup`
+disabled - the ages keep growing and *A machine has no recent backup*
+fires all the same; `urbex bootstrap` installs the Procedure again.
+
+The *Urbex resources* dashboard has a *Backups* row: each machine's last
+backup with its age (orange after 26 hours, red after 36) and size, and
+the sizes over time.
 
 ## Get the alerts on Telegram or Discord
 
