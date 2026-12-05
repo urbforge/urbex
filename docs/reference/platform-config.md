@@ -126,8 +126,9 @@ off until you give it a target, and best used together on Proxmox:
 
 - **the Proxmox layer**: the pool's machines, whole, with vzdump, to a
   storage of the node - for fast restores of a whole machine;
-- **the file layer**: the forge's, Komodo's and Keycloak's data, with
-  restic, to a bucket or a share - off the node, encrypted.
+- **the file layer**: the forge's, Komodo's and Keycloak's data and the
+  projects' volumes and databases, with restic, to a bucket or a share -
+  off the node, encrypted.
 
 Both run every day at `backups.schedule`, in one Komodo Procedure,
 `urbex-backup`: the databases' dumps first, then the Proxmox layer, then

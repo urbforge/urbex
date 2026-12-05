@@ -671,7 +671,7 @@ Endpoints:
   Prometheus                   http://prometheus.urbex.example.com:9090     http://192.168.1.204:9090              https://prometheus-urbex.example.com  (public: behind Cloudflare Access; remote write internal only)
   Loki                         http://loki.urbex.example.com:3100           http://192.168.1.204:3100              https://loki-urbex.example.com  (public: behind Cloudflare Access; push internal only)
 
-Backups: the platform and projects machines with vzdump to pbs; the forge's, Komodo's and Keycloak's data with restic to s3:https://s3.eu-central-003.backblazeb2.com/my-bucket/urbex, every day at 03:00 Europe/Rome
+Backups: the platform and projects machines with vzdump to pbs; the forge's, Komodo's and Keycloak's data and the projects' volumes and databases with restic to s3:https://s3.eu-central-003.backblazeb2.com/my-bucket/urbex, every day at 03:00 Europe/Rome
   acme-app-api-prod        proxmox  2026-12-02 03:04  412.3 MB
   urbex-gitea              proxmox  2026-12-02 03:01  2.1 GB
                            files    2026-12-02 03:12  1.4 GB
@@ -730,7 +730,7 @@ Without `<env>`:
     "credentialsFile": "/home/me/urbex-work/home/.urbex/credentials.yaml",
     "users": [ { "service": "gitea", "user": "urbex-admin", "passwordKey": "forgeAdminPassword" } ]
   },
-  "backups": "the forge's, Komodo's and Keycloak's data with restic to share:nas/urbex, every day at 03:00 Etc/UTC",
+  "backups": "the forge's, Komodo's and Keycloak's data and the projects' volumes and databases with restic to share:nas/urbex, every day at 03:00 Etc/UTC",
   "lastBackups": {
     "machines": [
       { "machine": "urbex-gitea", "layer": "files", "at": "2026-12-02T03:12:40Z", "size": 1412345678, "since": "2026-11-28T03:00:12Z", "stale": false }
