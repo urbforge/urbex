@@ -111,7 +111,9 @@ a yes for that command:
 - `urbex destroy <env>`, `urbex teardown --yes`;
 - `urbex restore ... --yes` (it replaces a whole machine, or with
   `urbex restore platform` the forge's, Komodo's and Keycloak's data,
-  with the backup's: whatever changed since is lost) - run it first
+  or with `urbex restore <env> [--app <name>]` an environment's volumes
+  and databases - stopping its applications meanwhile - with the
+  backup's: whatever changed since is lost) - run it first
   without `--yes`, which says which backup it would restore, and show
   that to the user; after `urbex restore platform`, run `urbex bootstrap`;
 - any `--delete-data` (it deletes data, nothing is kept) or

@@ -587,7 +587,7 @@ volume with it, and so is removing the application from `urbex.yaml`.
 
 ## Back up and restore an application's data
 
-Urbex doesn't take backups itself. Proxmox's do the job: a backup
+Proxmox's backups do the job for a whole machine: a backup
 (`vzdump`) of the application's LXC includes its named volumes, because
 Urbex mounts them with `backup=1`. Shares are not included; the NAS
 backs those up. In the backup's log:
@@ -665,6 +665,24 @@ With an API token instead of root, the same restore is a `POST` to
 `storage` and, for a new VMID, `pool`; add `force=1` to restore over an
 existing LXC. The token needs to allocate the LXC in the pool and read
 the backup storage.
+
+**Put only the data back**, not the whole machine: with the file layer
+([`backups.files`](reference/platform-config.md#backups)) on, each
+backup run copies the application's named volumes - a PostgreSQL as its
+dumps - off the node with restic, and Urbex puts them back into the
+running environment, as one run left them:
+
+```sh
+urbex restore prod                    # says which run, and what it stops
+urbex restore prod --yes              # every application with data
+urbex restore prod --app vault --yes  # one application only
+```
+
+It stops the applications meanwhile, and starts them again
+([reference](reference/cli.md#an-environments-data-from-the-file-layer)).
+Leave a cache out of the copies with `backup: false` on its volume, and
+flush to disk first with `backup.before`
+([manifest](reference/manifest.md#backup)).
 
 ## Mount a NAS share
 
