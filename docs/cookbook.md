@@ -46,6 +46,7 @@ copy of the GitOps repo.
 - [Run an application in a VM](#run-an-application-in-a-vm)
 - [Keep an application's data](#keep-an-applications-data)
 - [Back up and restore an application's data](#back-up-and-restore-an-applications-data)
+- [Rebuild the platform after a full loss](#rebuild-the-platform-after-a-full-loss)
 - [Mount a NAS share](#mount-a-nas-share)
 - [Give an application a device of the node](#give-an-application-a-device-of-the-node)
 - [Link a database to the applications that use it](#link-a-database-to-the-applications-that-use-it)
@@ -683,6 +684,166 @@ It stops the applications meanwhile, and starts them again
 Leave a cache out of the copies with `backup: false` on its volume, and
 flush to disk first with `backup.before`
 ([manifest](reference/manifest.md#backup)).
+
+## Rebuild the platform after a full loss
+
+The node is gone, and the workspace with it. What's left: the **age key**
+and the **backup password** you kept in a password manager, and the
+backups' **target** - the bucket, or the NAS share - with the copy of
+`urbex.platform.yaml` and `urbex.credentials.age` that each
+`urbex bootstrap` keeps there
+([ADR-0036](decisions/0036-backups-and-restore.md), point 7). That is
+enough. Rehearse it on a test node once in a while: the steps below are
+the drill run on urbex's own test node.
+
+1. **A new node, a new workspace.** Install Proxmox, and create what the
+   [getting started](getting-started.md) asks: the pool, a Proxmox API
+   token, the LXC template; a Cloudflare token if the platform used
+   Cloudflare. Then a workspace, with `urbex-op init` (a new SSH key),
+   and store the two tokens, the age key and the backup password:
+
+   ```sh
+   urbex-op set proxmoxToken
+   urbex-op set cloudflareToken
+   urbex-op set ageKey
+   urbex-op set backupPassword
+   ```
+
+   With a bucket, also the bucket's key (`backupS3AccessKeyId`,
+   `backupS3SecretAccessKey`).
+
+2. **The copy.** Download `urbex.platform.yaml` and
+   `urbex.credentials.age` from the target into a folder of the
+   workspace: from the bucket's prefix (its web console, `rclone`, `aws
+   s3 cp`), or from the share's folder on the NAS. They sit next to the
+   restic repository's `config`, `data/`, `snapshots/`.
+
+3. **Bootstrap from the backups:**
+
+   ```sh
+   urbex bootstrap --restore --config copy
+   ```
+
+   It puts the lost platform's credentials back (your new tokens stay),
+   takes `urbex.platform.yaml` with your new SSH key in it, and creates
+   the platform. Check `proxmox` in `urbex.platform.yaml` first if the new
+   node differs from the lost one (its name, the storage): stop at the
+   first error, edit, run again. With a share target it stops after
+   creating the LXCs and prints the `pct set` commands: run them on the
+   node as root, then the same command again. Then it restores the
+   forge's and Komodo's data, takes the restored GitOps repo as the
+   working copy, deploys the platform, restores Keycloak's data, and
+   lists the environments. `--at "2026-11-25"` picks an older backup run
+   ([reference](reference/cli.md#rebuild-a-lost-platform---restore)).
+   On urbex's test node, the drill printed (the Ansible output left out):
+
+   ```text
+   Restored the lost platform's credentials into ~/.urbex/credentials.yaml (the Proxmox and Cloudflare tokens are yours).
+   Took urbex.platform.yaml from copy: check its proxmox section if the new node isn't the lost one.
+   Its proxmox.sshPublicKey is this workspace's now (home/.ssh/urbex.pub): the lost one went with the old workspace.
+   ...
+   The backups' share isn't bound into the platform's LXCs yet, and binding a folder of the node needs root@pam: on the node, as root, run
+     pct set 9000 -mp0 /srv/urbex-backup,mp=/mnt/urbex-backup
+     pct set 9001 -mp0 /srv/urbex-backup,mp=/mnt/urbex-backup
+     pct set 9003 -mp0 /srv/urbex-backup,mp=/mnt/urbex-backup
+   then 'urbex bootstrap --restore' again, which goes on from there.
+   ```
+
+   and, run again:
+
+   ```text
+   Resuming the bootstrap --restore begun on this node.
+   Technitium doesn't know the stored API token: minting a new one.
+   The backup run of 2026-12-05 16:25 CET:
+     gitea     snapshot ebd75593 of 2026-12-05 16:25:39
+     komodo    snapshot 9787f52e of 2026-12-05 16:25:47
+   Restored gitea, komodo to 2026-12-05 16:25.
+   The working copy ~/urbex-gitops is the restored GitOps repo now, with the new platform's Terraform state.
+   ...
+   Restored keycloak to 2026-12-05 16:25.
+   Restored the platform from the backup run of 2026-12-05 16:25 CET.
+   Next, for each environment - in a clone of its project's repo, on the restored forge:
+     demo (prod)              urbex apply prod, then urbex restore prod --yes
+     demo (staging)           urbex apply staging, then urbex restore staging --yes
+     keeptest (prod)          urbex apply prod, then urbex restore prod --yes
+   ```
+
+   About 25 minutes, most of it creating the LXCs and restoring
+   Komodo's database.
+
+4. **Each environment.** Clone each project's repo from the restored
+   forge (its repositories are back), then in it:
+
+   ```sh
+   urbex apply prod          # the environment's LXCs, new; with a share target, its pct set
+   urbex restore prod        # which run, what it stops
+   urbex restore prod --yes  # its volumes and databases, as the backup left them
+   ```
+
+   `apply` forgets the lost LXCs and creates them again, at the same
+   addresses. With a share target, `apply` prints the `pct set` that
+   binds the share into the machines with data: run it, `apply` again,
+   then restore:
+
+   ```text
+   The backup run of 2026-12-05 16:26 CET:
+     db           its databases, from their dumps, snapshot 4afa7d88 of 2026-12-05 16:25:56
+     files        its volumes, snapshot 957c71e2 of 2026-12-05 16:26:02
+   Stopping keeptest-files-prod...
+   db: recreating its databases from the dumps...
+   db: restored.
+   files: restored.
+   Restored db, files to 2026-12-05 16:26.
+   ```
+
+5. **After.** `urbex status` and `urbex doctor`; the next `urbex-backup`
+   run backs up the new platform into the same repository, and the old
+   snapshots are still there.
+
+**If a PBS survived** - on another device, as it should be - the
+machines can come back whole from the Proxmox layer instead, faster and
+with everything on their disks, the projects' too. On the new node, as
+root:
+
+1. Add the PBS as a storage (*Datacenter*, *Storage*, *Add*, *Proxmox
+   Backup Server*: the server, the datastore, a token that may read it,
+   the fingerprint), with the same name as `backups.proxmox.storage`.
+   Give the backup token its role on it (see
+   [`backups.proxmox.storage`](reference/platform-config.md)).
+2. Restore each machine onto its VMID, in the pool, and start it - the
+   platform's, then the projects':
+
+   ```sh
+   pct restore 9000 <pbs>:backup/ct/9000/<date> --storage local-zfs --pool urbex --unprivileged 1
+   pct start 9000
+   ```
+
+   Only root can restore a machine with a bind mount (the backups'
+   share, an app share), and Proxmox's token-based permissions hide the
+   backups of machines that no longer exist: do it as root, in a shell
+   that survives a dropped connection (`nohup`), or from the UI (the
+   PBS storage, *Backups*, the machine's newest, *Restore*).
+3. Give each machine the new workspace's SSH key: `pct restore` keeps
+   the old `authorized_keys` and ignores `--ssh-public-keys`.
+
+   ```sh
+   pct exec 9000 -- sh -c 'cat >> /root/.ssh/authorized_keys' < urbex.pub
+   ```
+
+Then, in the new workspace, with the age key and the backup password
+stored, and the copy fetched next to the backups:
+
+```sh
+urbex bootstrap --config ./copy
+```
+
+It puts the credentials back from the copy, takes the GitOps repo from
+the restored forge, sets the workspace's SSH key in
+`urbex.platform.yaml` and runs as usual over the machines: nothing is
+created, the LXC template is rebuilt with the new key. The projects'
+machines are back too, data included - no `urbex restore <env>` needed.
+For a machine whose PBS backup is missing or too old, `urbex apply` and
+`urbex restore <env>` bring it back from the file layer.
 
 ## Mount a NAS share
 

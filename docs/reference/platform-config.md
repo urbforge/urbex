@@ -89,7 +89,7 @@ cloudflare:
 | `observability.alerts.webhook` | `false` | Post them as Grafana's JSON to the credential `alertsWebhookUrl`. Any of the three, or several; with none, the alerts stay in Grafana. Applied by `urbex bootstrap`; checked by `urbex doctor --test-alerts`. |
 | `backups.schedule` | `03:00` | When the backups run, every day, `HH:MM` in `backups.timezone`. See [backups](#backups). |
 | `backups.timezone` | `Etc/UTC` | The schedule's time zone, an IANA name such as `Europe/Rome` (Komodo runs in UTC). |
-| `backups.proxmox.storage` | none | The Proxmox storage the machines are backed up to: a Proxmox Backup Server datastore added to the node, or any storage with the `backup` content (an NFS share, a directory). **No default**: without it the Proxmox layer is off and nothing is backed up. Needs `proxmox.pool` and the credential [`proxmoxBackupToken`](credentials.md#proxmox-backup-token). |
+| `backups.proxmox.storage` | none | The Proxmox storage the machines are backed up to: a Proxmox Backup Server datastore added to the node, or any storage with the `backup` content (an NFS share, a directory). **No default**: without it the Proxmox layer is off and nothing is backed up. Needs `proxmox.pool` and the credential [`proxmoxBackupToken`](credentials.md#proxmox-backup-token), with `PVEDatastoreUser` on this storage: when you change it, grant the role on the new one too, to the user and its token (`pveum acl modify /storage/<new> --users urbex-backup@pve --tokens 'urbex-backup@pve!backup' --roles PVEDatastoreUser`), or the backup run fails with *Permission check failed*. |
 | `backups.proxmox.machines` | `[platform, projects]` | Which of the pool's machines: the platform's (Forgejo, Komodo, Keycloak, Technitium, observability, tunnel), the projects', or both. |
 | `backups.proxmox.mode` | `snapshot` | vzdump's mode: `snapshot` (no downtime), `suspend` or `stop`. |
 | `backups.proxmox.modes.<hostname>` | none | Another mode for one machine, e.g. `urbex-gitea: stop`. |
@@ -273,6 +273,17 @@ machine needs the share bound as the platform's: `urbex apply` prints
 its `pct set` and that machine's backup Stack waits until it is there.
 `urbex restore <env>` puts an environment's data back
 ([reference](cli.md#an-environments-data-from-the-file-layer)).
+
+**The copy next to the backups.** Each `urbex bootstrap` with the file
+layer running also writes two files into the target, beside the restic
+repository's own (which restic leaves alone): `urbex.platform.yaml`, as
+it is, and `urbex.credentials.age`, the copy of `credentials.yaml`
+encrypted for the age key. If the platform is lost, download them from
+the bucket, or copy them from the share, and start again with
+[`urbex bootstrap --restore --config <folder>`](cli.md#rebuild-a-lost-platform---restore)
+([the drill](../cookbook.md#rebuild-the-platform-after-a-full-loss)).
+They are readable without a platform: the configuration in plain text,
+the credentials with the age key.
 
 ## A VM image
 

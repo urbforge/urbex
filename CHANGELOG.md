@@ -22,6 +22,15 @@ here.
 
 ## [Unreleased]
 
+### Plugin 0.2.8
+
+Needs **urbex 0.1.0 or later, major 0**; `urbex bootstrap --restore` needs
+the release after 0.2.0.
+
+- **Added**: the `cli` skill runs `urbex bootstrap --restore` only when
+  the user says the platform is lost, then applies and restores each
+  environment it lists (urbforge/urbex-cli#123).
+
 ### Plugin 0.2.7
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore <env>` needs the

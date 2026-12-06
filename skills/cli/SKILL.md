@@ -116,6 +116,11 @@ a yes for that command:
   backup's: whatever changed since is lost) - run it first
   without `--yes`, which says which backup it would restore, and show
   that to the user; after `urbex restore platform`, run `urbex bootstrap`;
+- `urbex bootstrap --restore` (it rebuilds a lost platform on a new node
+  from its backups, putting the lost credentials back into the
+  workspace) - only when the user says the platform is lost; then
+  `urbex apply` and `urbex restore <env>` each environment it lists
+  ([the drill](${CLAUDE_PLUGIN_ROOT}/docs/cookbook.md#rebuild-the-platform-after-a-full-loss));
 - any `--delete-data` (it deletes data, nothing is kept) or
   `--allow-major` (the data may need a migration first);
 - `urbex secret set` or `unset` in prod;
