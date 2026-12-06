@@ -329,6 +329,7 @@ services:
 | `path` | absolute path | required | Where the container sees it. Two volumes of an application can't have the same path. |
 | `size` | `<n>Mi` or `<n>Gi` | `10Gi` | Size of a named volume, rounded up to whole GiB. Not for a share. |
 | `readOnly` | boolean | `false` | Mounts the share read-only. Not for a named volume. |
+| `backup` | boolean | `true` | Whether the backups' file layer copies the named volume ([below](#backup)): `false` for what can be rebuilt, such as a cache. Not for a share, which the backups never copy. |
 
 A **named volume** is a mount point of the application's LXC on the
 platform's storage (`proxmox.storagePool`). It is mounted on the LXC at
@@ -394,6 +395,38 @@ LXC's own disk. If one is still not mounted after the
 restart, `apply` leaves that application out, names it and the volumes,
 and exits with an error; the next `apply` tries again. Urbex never
 deletes a share.
+
+### Backup
+
+With the platform's file layer of the backups on
+([`backups.files`](platform-config.md#backups),
+[ADR-0036](../decisions/0036-backups-and-restore.md)), the daily backup
+run copies each application's named volumes with restic, and
+`urbex restore <env>` puts them back
+([reference](cli.md#an-environments-data-from-the-file-layer)). Two
+fields shape what it copies:
+
+```yaml
+services:
+  - name: files
+    image: docker.io/library/caddy
+    version: "2.10"
+    port: 80
+    backup:
+      before: date > /data/flushed
+    volumes:
+      - { name: data, path: /data }
+      - { name: cache, path: /cache, backup: false }
+```
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `backup.before` | string | none | A command run in the application's container, with `sh -c`, before its volumes are copied: a flush to disk, a dump of its own into a volume. If it fails, the run reports it and copies the volumes anyway. |
+| `volumes[].backup` | boolean | `true` | `false` leaves the named volume out of the copies. |
+
+A PostgreSQL (`provides: postgres`) is always copied as its dumps - one
+per database, taken by the backup run just before - never as its live
+data directory, and restored from them: nothing to set.
 
 ## Devices
 

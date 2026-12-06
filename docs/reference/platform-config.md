@@ -126,8 +126,9 @@ off until you give it a target, and best used together on Proxmox:
 
 - **the Proxmox layer**: the pool's machines, whole, with vzdump, to a
   storage of the node - for fast restores of a whole machine;
-- **the file layer**: the forge's, Komodo's and Keycloak's data, with
-  restic, to a bucket or a share - off the node, encrypted.
+- **the file layer**: the forge's, Komodo's and Keycloak's data and the
+  projects' volumes and databases, with restic, to a bucket or a share -
+  off the node, encrypted.
 
 Both run every day at `backups.schedule`, in one Komodo Procedure,
 `urbex-backup`: the databases' dumps first, then the Proxmox layer, then
@@ -261,8 +262,17 @@ repository stays where it is. `urbex restore platform` puts the forge's,
 Komodo's and Keycloak's data back from it, as one backup run left them
 ([reference](cli.md#the-platforms-data-from-the-file-layer)); a single
 file comes back by hand, with `restic restore` from a backup Stack.
-The projects' databases and volumes come with
-[urbforge/urbex-cli#123](https://github.com/urbforge/urbex-cli/issues/123).
+
+The projects' data too: `urbex apply <env>` puts a backup Stack,
+`urbex-backup-<machine>`, on each machine of the environment with named
+volumes, and each run copies their volumes (but those with
+[`backup: false`](manifest.md#backup)) and their PostgreSQL's dumps,
+after the platform's, as snapshots tagged `project`, `project:<name>`
+and `env:<env>`, with the same retention. With a share target, each such
+machine needs the share bound as the platform's: `urbex apply` prints
+its `pct set` and that machine's backup Stack waits until it is there.
+`urbex restore <env>` puts an environment's data back
+([reference](cli.md#an-environments-data-from-the-file-layer)).
 
 ## A VM image
 
