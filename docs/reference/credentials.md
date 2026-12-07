@@ -236,6 +236,16 @@ backup Stack writes it to memory only, for restic. The age key and the
 backup password are still yours to keep off the platform: the backups
 can't be read without the password.
 
+Each `urbex bootstrap` also keeps the same copy next to the backups, as
+`urbex.credentials.age`, encrypted for the age key
+([more](platform-config.md#the-file-layer)): it can be read before there
+is a platform to run restic on, so
+[`urbex bootstrap --restore`](cli.md#rebuild-a-lost-platform---restore)
+puts the credentials back first, and creates the new platform's services
+with the passwords their restored data knows. The SSH key isn't in it:
+a new workspace makes a new one, and `--restore` sets it in
+`proxmox.sshPublicKey`.
+
 ### SSH key
 
 - **Where it's set:** `proxmox.sshPublicKey` in `urbex.platform.yaml`

@@ -266,6 +266,8 @@ urbex init                      # urbex.yaml is valid.
 
 ```
 urbex bootstrap [--gitops-repo <dir>] [--dry-run] [--events json]
+urbex bootstrap --restore [--config <folder>] [--at <time>] [--gitops-repo <dir>]
+urbex bootstrap --config <folder> [--gitops-repo <dir>]
 ```
 
 Creates the platform: the base-service LXCs, and Forgejo and Komodo wired
@@ -341,10 +343,67 @@ and how long each takes are drawn in [startup sequence](startup.md);
 9. Waits for Keycloak to answer before reporting the platform ready: its
    first start takes a few minutes (it says so while waiting), and stops
    with an error after 15 minutes.
+10. With the [file layer](platform-config.md#the-file-layer) running,
+    keeps a copy of `urbex.platform.yaml` and of the credentials next to
+    the backups, in the target's folder or prefix beside the restic
+    repository: `urbex.platform.yaml` as it is (it has no secrets), and
+    `urbex.credentials.age`, `credentials.yaml` without `proxmoxToken`
+    and `cloudflareToken`, encrypted for the age key. After a full loss
+    they are what `urbex bootstrap --restore --config` starts from. Each
+    bootstrap writes them again.
+
+### Rebuild a lost platform: `--restore`
+
+`urbex bootstrap --restore` is the full-loss drill's first step
+([ADR-0036](../decisions/0036-backups-and-restore.md), point 7;
+[cookbook](../cookbook.md#rebuild-the-platform-after-a-full-loss)): a
+new node, the age key, the backup password and the target, nothing
+else. It refuses to run where a platform runs already (that is
+[`urbex restore platform`](#urbex-restore)).
+
+1. Before anything runs, puts the lost platform's credentials back into
+   `~/.urbex/credentials.yaml`, from `urbex.credentials.age` in the
+   `--config` folder, decrypted with the age key: the passwords, tokens
+   and keys the restored data knows, so the new services are created
+   with them. The ones you supply stay yours when set - the new
+   `proxmoxToken` and `cloudflareToken`, which never go into the copy.
+   Without `--config`, the credentials must be back already.
+2. Takes `urbex.platform.yaml` from the folder when the GitOps repo has
+   none yet, with `proxmox.sshPublicKey` set to the workspace's key
+   (`home/.ssh/urbex.pub`); check its `proxmox` section if the new node
+   isn't the lost one. Or write one yourself, as the lost platform had
+   it - `backups.files` first.
+3. Creates the platform as above. With a share target, it stops after
+   the LXCs, printing the `pct set` commands that bind the share into
+   them: run them as root on the node, then `urbex bootstrap --restore`
+   again, which resumes.
+4. Once Forgejo and Komodo run, restores their data from the newest
+   backup run with the forge's, Komodo's and Keycloak's (at or before
+   `--at`), as [`urbex restore platform`](#urbex-restore) does; then the
+   working copy becomes the restored forge's GitOps repo, keeping what
+   describes the new platform (`terraform/base`'s state and variables,
+   the inventory, the host keys), and bootstrap goes on from it.
+5. Once Keycloak answers, restores its data from the same run.
+6. Lists the restored GitOps repo's environments: for each, in a clone
+   of its project's repo from the restored forge, `urbex apply <env>` -
+   which recreates its LXCs, forgetting the lost ones - then
+   `urbex restore <env> --yes`.
+
+**`--config` alone**: the machines are back whole - restored from a
+Proxmox Backup Server onto their VMIDs, the new workspace's SSH key
+added to each - and only the workspace is new. bootstrap puts the
+credentials back from the copy, takes the GitOps repo from the restored
+forge when the working copy has none, sets the workspace's SSH key in
+`urbex.platform.yaml`, and runs as usual: nothing is created, the LXC
+template is rebuilt with the new key. The steps are in the cookbook,
+[Rebuild the platform after a full loss](../cookbook.md#rebuild-the-platform-after-a-full-loss).
 
 | Flag | Meaning |
 |---|---|
 | `--dry-run` | Do steps 1-4 (files only, no secrets generated) and stop before Terraform. |
+| `--restore` | Rebuild a lost platform from its backups' file layer, on a new node. |
+| `--config <folder>` | With `--restore`, or alone over machines restored from a PBS: the folder with the copy kept next to the backups (`urbex.credentials.age`, `urbex.platform.yaml`), downloaded from the bucket or copied from the share. |
+| `--at <time>` | With `--restore`: the newest backup run at or before this time (`"2026-11-25 06:00"`, local time, or a date). Default: the newest. |
 
 Needs: `URBEX_PROXMOX_TOKEN`, `URBEX_AGE_KEY`, `terraform`,
 `ansible-playbook`, `git`, an SSH agent with the key in
@@ -1042,9 +1101,8 @@ Komodo's resources from `urbex.platform.yaml` again. Komodo's database is
 the backup's as well: an environment destroyed since the backup is back in
 Komodo - its Servers, Stacks and the reconciler's graph - without its
 machines, which the restore doesn't touch; run `urbex destroy <env>` for it
-again. A full-loss rebuild,
-on a new node, is
-[urbforge/urbex-cli#123](https://github.com/urbforge/urbex-cli/issues/123).
+again. A full-loss rebuild, on a new node, is
+[`urbex bootstrap --restore`](#rebuild-a-lost-platform---restore).
 
 | Flag | Meaning |
 |---|---|

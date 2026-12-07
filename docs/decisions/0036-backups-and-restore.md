@@ -10,7 +10,12 @@ dumped with Komodo's own backup (point 1); and by its monitoring
 from the storage and from restic and keeps it in Komodo, where `urbex
 status` and `urbex doctor` read it, and `urbex doctor` learns whether the
 bucket or the share answers from the last run, which reaches them from
-the platform (point 8). The first task of E3, *Backups and restore*
+the platform (point 8); and by the full-loss drill
+(urbforge/urbex-cli#123, Teg's choices of 2026-12-05): each bootstrap
+also keeps `urbex.platform.yaml` and the copy of `credentials.yaml`,
+encrypted for the age key, next to the backups, and `urbex bootstrap
+--restore` starts from them, putting the credentials back before any
+service is created (point 7). The first task of E3, *Backups and restore*
 (urbforge/redemptor#31); the implementation tasks follow it. Builds on
 [ADR-0027](0027-service-conventions.md) (every service through Komodo,
 monitored in Grafana), [ADR-0028](0028-application-model.md) (named
@@ -214,7 +219,13 @@ Hetzner 19%, Cloudflare R2 5%.
      Keycloak's data, into a running platform.
    - **A full-loss drill** - a new node, the two secrets and the bucket,
      nothing else:
-     1. `urbex bootstrap --restore` creates the platform and restores the
+     1. `urbex bootstrap --restore` puts the lost platform's credentials
+        back from the copy kept next to the backups (`urbex.credentials.age`,
+        encrypted for the age key: restic's own copy can't be read before
+        there is a platform to run restic on), so the services are
+        created with the passwords their data knows; it takes
+        `urbex.platform.yaml` from the same place, or the operator writes
+        a minimal one; then it creates the platform and restores the
         forge, which brings the GitOps repo back, then Komodo and
         Keycloak;
      2. `urbex apply <env>` for each environment of the restored GitOps
