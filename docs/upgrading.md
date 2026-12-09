@@ -41,7 +41,7 @@ new names `forgeToken`, `git.forgeUrl` win when both are set).
 
 Staying on 0.1.0 is possible: keep its `urbex-op` and don't run 0.2.0
 against that platform. Its Keycloak then keeps the Java4Shell exposure
-on CPUs with AVX-512 VBMI (see the [known limitations](known-limitations.md#operations-and-security)).
+on CPUs with AVX-512 VBMI ([urbex-cli#130](https://github.com/urbforge/urbex-cli/issues/130)).
 
 ## With urbex-op
 
