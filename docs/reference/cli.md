@@ -110,6 +110,13 @@ fails for no clear reason.
     a layer is older than 36 hours (or it has none, 36 hours after the
     layer started backing it up); see [the backups
     alert](../cookbook.md#the-backups-alert).
+- **gitops**, with Komodo's keys: whether the `urbex-gitops` Procedure,
+  which deploys the pushes to the GitOps repo, runs on its webhook and
+  its schedule. `urbex apply` pauses it while it deploys its own Stacks,
+  and turns it back on when it ends, also on an error, Ctrl-C or a lost
+  SSH session. Only an apply killed outright (`kill -9`, the machine
+  going down) leaves it paused: a `warn`, fixed by `urbex bootstrap` or
+  the next apply.
 - **project**, run in a project's folder (with `urbex.yaml`, or
   `--file`): whether `urbex.yaml` is committed in the git repository at
   `--repo-dir`. A `warn`, not a `fail`: a project already on Forgejo no
@@ -480,7 +487,10 @@ usual times: [startup sequence](startup.md#urbex-apply-env);
 4. **The environment:** waits for the LXCs' agents to connect to Komodo
    (accepting the new key of a recreated LXC), writes each service's
    folder in the GitOps repo - and the web frontend's, if the manifest
-   has one - declares their Komodo Stacks, commits and pushes. Each
+   has one - declares their Komodo Stacks, commits and pushes. `apply`
+   then deploys the Stacks itself, in order, so it pauses the
+   `urbex-gitops` Procedure, which deploys the GitOps repo's pushes,
+   until it ends: each Stack is deployed once. Each
    application from a published image that has no version in this
    environment yet is pinned in the same commit: its tag is resolved to
    a digest, which `version.env` records. A new prod of a stack with
