@@ -21,7 +21,9 @@ Every environment, from a homelab to the cloud, should give applications the sam
 > and has been validated on a real server. Download `urbex`, or `urbex-op`
 > and its image, from the release - see
 > [Get Urbex](docs/getting-started/with-the-cli.md#1-get-urbex). A preview:
-> no backups yet, Proxmox only, one operator - see the
+> backups restore whole machines, the platform's and the projects' data
+> and a lost platform, not yet a single database or file; Proxmox only;
+> one operator - see the
 > [known limitations](docs/known-limitations.md). The CLI is open source
 > ([Apache-2.0](LICENSE)):
 > [`urbforge/urbex-cli`](https://github.com/urbforge/urbex-cli). We are
@@ -99,14 +101,14 @@ Think of it as an operating system for applications: what an OS gives a program,
 | processes | an isolated environment per service (LXC), staging and production | available |
 | users and permissions | an identity provider (Keycloak): login, roles, a client per frontend | available |
 | network and DNS | internal DNS, a public tunnel, protected access (Cloudflare) | available |
-| filesystem | named volumes, node shares, a PostgreSQL your apps link to (`provides`/`uses`); backups are the roadmap | available, backups roadmap |
+| filesystem | named volumes, node shares, a PostgreSQL your apps link to (`provides`/`uses`); daily backups - whole machines on Proxmox and the data off the node with restic, off until configured | available |
 | system logs and monitor | logs and resources in Grafana, every container in Komodo | available |
 | package manager | the platform's standard services, the same in every environment | available |
-| system restore | disaster recovery and high availability | roadmap |
+| system restore | disaster recovery: `urbex restore` (a machine, the platform's data, an environment's) and `urbex bootstrap --restore` (a lost platform on a new node); high availability | disaster recovery available, high availability roadmap |
 
 In short: like Heroku or Vercel, but on your server and with everything
-included; like Coolify or Dokploy, with identity, observability - and,
-next, backups and disaster recovery - built in. And built to be driven
+included; like Coolify or Dokploy, with identity, observability, backups and
+disaster recovery built in. And built to be driven
 by an AI agent as well as by a person: its interface is a CLI an agent
 like Claude Code or Codex can use
 ([ADR-0001](docs/decisions/0001-cli-first-interface.md)).

@@ -141,6 +141,30 @@ urbex-op 'cd /work/projects/acme-app && urbex promote'       # prod runs the ver
 That's it. For configuration and secrets see
 [Configuration and secrets](#configuration-and-secrets) below.
 
+## 7. Backups
+
+Nothing is backed up until you configure it. Set `backups` in
+`~/urbex-work/gitops/urbex.platform.yaml`
+([every field](../reference/platform-config.md#backups)):
+`backups.proxmox.storage`, a backup storage of the node (a PBS or any
+storage with backup content), with the `proxmoxBackupToken` credential
+([how to create it](../reference/credentials.md#proxmox-backup-token));
+and, to keep the data off the node, `backups.files.target`, a bucket or
+a share. Then run `urbex bootstrap` again:
+
+```sh
+urbex-op set proxmoxBackupToken          # urbex-backup@pve!backup=<value>
+urbex-op 'urbex bootstrap'
+urbex-op 'urbex status'                  # each machine's last backup, per layer
+```
+
+With the file layer, bootstrap shows the backup password once: store it
+with the age key, off the platform, then `urbex-op set
+backupSecretsStored` and type `yes`: `urbex doctor` warns until then
+([backup password](../reference/credentials.md#backup-password)).
+Restoring: [an application's data](../cookbook.md#back-up-and-restore-an-applications-data),
+and [the platform after a full loss](../cookbook.md#rebuild-the-platform-after-a-full-loss).
+
 ## Native tools
 
 Without the container, download `urbex` from the

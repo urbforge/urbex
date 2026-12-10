@@ -150,6 +150,11 @@ that they never go through a chat.
 
 ## Where to go from here
 
+- **Backups**: off until you configure them - the machines on a Proxmox
+  backup storage and the data off the node
+  ([7. Backups](getting-started/with-the-cli.md#7-backups),
+  [every field](reference/platform-config.md#backups)).
+
 - **A home lab**: self-hosted apps from their images - one app with its
   data ([Vaultwarden](cookbook.md#run-a-home-lab-app-from-its-image)),
   a stack of linked apps

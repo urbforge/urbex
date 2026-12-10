@@ -96,8 +96,13 @@ What the planned additions of v1 became:
 - **Hosts beyond Proxmox**: a server you bring over SSH, then Hetzner
   Cloud, then DigitalOcean (ADR in
   [urbex#24](https://github.com/urbforge/urbex/issues/24)) - E3-bis (M3).
-- **Backups and restore** of Forgejo, Komodo, Keycloak, databases and
-  volumes - E3 (M3).
+- ~~**Backups and restore** of Forgejo, Komodo, Keycloak, databases and
+  volumes~~ - done: whole machines on Proxmox and the data off the node
+  with restic, every day, their restore and the rebuild of a lost
+  platform on a new node
+  ([ADR-0036](decisions/0036-backups-and-restore.md)). Restoring a
+  single database or file, and a VPS's backups, are still to come - E3
+  (M3).
 
 ## v2+ — future evolutions
 
