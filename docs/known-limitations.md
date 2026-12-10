@@ -16,10 +16,10 @@ validation on a real Proxmox VE 9.2 node and Cloudflare account, and of
 Cloudflare Quick Tunnel
 ([ADR-0025](decisions/0025-cloudflare-quick-tunnel.md)) on the same node.
 
-**v0.3.0 is a preview release.** In short: no backups of the platform
-in v0.3.0 (on `main`, whole machines on Proxmox and the platform's and
-the projects' data off-site with restic, their restore, and the
-full-loss rebuild on a new node, [below](#operations-and-security)); Proxmox only
+**v0.3.0 is a preview release.** In short: backups restore whole
+machines, the platform's and the projects' data, and a whole lost
+platform, not yet a single database or file
+([below](#operations-and-security)); Proxmox only
 (VPS support is planned in M3, E3-bis); a single operator, from one
 workspace; and while Urbex is 0.x, a
 minor release may change how something works (see

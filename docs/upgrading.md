@@ -12,6 +12,41 @@ or the `CHANGELOG.md` of [urbex-cli](https://github.com/urbforge/urbex-cli/blob/
 and of [this repository](../CHANGELOG.md): their *Breaking* and
 *Upgrading* sections say when a command is needed after upgrading.
 
+## From 0.2.0 to 0.3.0
+
+0.3.0 is an in-place upgrade: the platform, its data and your projects
+stay. It brings backups and restore (off until you configure `backups`
+in `urbex.platform.yaml`, see
+[platform config](reference/platform-config.md)) and the Java4Shell
+fix: Keycloak 26.8.2 and the `runtime: java` JRE on OpenJDK 21.0.13.1.
+Nothing in the workspace, the platform config or the manifests needs to
+change.
+
+1. Upgrade the tools ([below](#with-urbex-op)) and run `urbex doctor`.
+2. `urbex bootstrap`. Once, it:
+   - restarts each platform LXC, one at a time, for 10-20 seconds:
+     every LXC now resolves through Technitium only, and Proxmox applies
+     a nameserver only when an LXC starts;
+   - recreates Komodo Core and its telemetry agent (a new mount, for the
+     backups' metrics);
+   - restarts Keycloak on 26.8.2, with its heap sized on its LXC's
+     memory.
+3. `urbex apply <env>` for each environment of each project. Once, it
+   restarts each of the environment's LXCs for 10-20 seconds, for the
+   same nameserver. From now on `urbex apply` pauses the `urbex-gitops`
+   Procedure while it deploys: pushes made meanwhile are deployed when it
+   ends. If an apply is killed outright, `urbex doctor` warns that the
+   Procedure is paused, and the next `urbex bootstrap` or `urbex apply`
+   resumes it.
+4. A `runtime: java` service gets the fixed JRE with its next build: a
+   push to `main` for staging, then a release for production.
+
+When you turn the backups' file layer on with a share of the node as
+target, `urbex bootstrap` and `urbex apply` print the `pct set` commands
+to run as root on the node to bind it, and each bootstrap keeps a copy
+of the platform config and of the credentials, encrypted for the age
+key, next to the backups.
+
 ## From 0.1.0 to 0.2.0
 
 0.2.0 brings the Java4Shell mitigation (CVE-2026-114938: Keycloak's JVM
@@ -82,14 +117,16 @@ that Terraform, Ansible, sops and age are at the versions the release's
 
 The plugin has its own version. It works with any `urbex` of the same
 major version (0 today). While both are 0.x it also needs a minimum,
-which its `cli` skill states: urbex 0.1.0 for plugin 0.2.3. urbex 0.2.0
-needs no newer plugin.
+which its `cli` skill states: urbex 0.1.0 for plugin 0.2.3. Plugin 0.2.4
+to 0.2.8 still work with urbex 0.1.0 and 0.2.0, but their backup and
+restore steps need urbex 0.3.0.
 
 ### Plugin and CLI versions
 
 | Plugin | urbex |
 |---|---|
 | 0.2.0 to 0.2.3 | 0.1.0 or later, major 0 |
+| 0.2.4 to 0.2.8 | 0.1.0 or later, major 0; 0.3.0 for the backups and restore |
 
 The plugin checks `urbex version` once per session. When `urbex` is
 older than it needs, it says so and points here. When the major versions

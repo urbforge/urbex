@@ -24,12 +24,16 @@ here.
 
 ## [0.3.0] - 2026-12-10
 
-<!-- The intro: a paragraph for users - what this release brings, and what to read first (Breaking, Upgrading). Then edit the draft below. -->
+The docs for urbex 0.3.0: backups and restore, the full-loss rebuild of
+the platform, applications that share an LXC, use a device or join a
+VPN's network, the Java4Shell fix, and how to move a 0.2.0 platform in
+place ([upgrading](docs/upgrading.md#from-020-to-030)). The plugin is
+0.2.8: its backup and restore steps need urbex 0.3.0.
 
 ### Plugin 0.2.8
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex bootstrap --restore` needs
-the release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill runs `urbex bootstrap --restore` only when
   the user says the platform is lost, then applies and restores each
@@ -38,7 +42,7 @@ the release after 0.2.0.
 ### Plugin 0.2.7
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore <env>` needs the
-release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore <env>
   --yes`, which puts an environment's data back from the file layer
@@ -47,7 +51,7 @@ release after 0.2.0.
 ### Plugin 0.2.6
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore platform` needs
-the release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore platform
   --yes`, as for a whole machine, and runs `urbex bootstrap` after it
@@ -56,7 +60,7 @@ the release after 0.2.0.
 ### Plugin 0.2.5
 
 Needs **urbex 0.1.0 or later, major 0**; the file layer of the backups
-needs the release after 0.2.0.
+needs urbex 0.3.0.
 
 - **Added**: the `setup` skill tells the user to store the backup
   password with the age key, off the platform, when bootstrap shows it,
@@ -66,38 +70,45 @@ needs the release after 0.2.0.
 ### Plugin 0.2.4
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore` needs the
-release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore ...
   --yes`, after showing which backup the command without `--yes` would
   restore (urbforge/urbex-cli#121).
 
-### Changed
+### Docs
 
-- **Install instructions and status point to v0.2.0** (#111): The install docs, the README and the known limitations point to v0.2.0 instead of v0.1.0: the `urbex-op` download and image, `urbex version`'s sample output, the native archive, the `mise.toml` link.
-- **Pull from Docker Hub through a cache - docker.registryMirrors** (#107): The docs for urbforge/urbex-cli#152: why (100 pulls an hour per address, shared by every machine, `429 Too Many Requests`);
-- **The Proxmox node's metrics and alerts, with an optional read-only token** (#104): The docs for urbforge/urbex-cli#136, the Proxmox node's metrics and alerts:
-- **ADR-0037, applications grouped on one LXC, presets, and Jellyfin on the LAN only** (#106): `docs/decisions/0037-groups-and-presets.md` (new, **Proposed**): a new ADR that extends ADR-0028, as urbforge/urbex#105 allows. ADR-0028 is long and accepted, so its *Status* only points here.
-- **Lxc groups - applications of a stack sharing one machine** (#108): The docs for urbforge/urbex-cli#153, LXC groups: `schemas/urbex.schema.json`: `lxc`, identical to urbex-cli's copy.
-- **Point testers to the Discord server** (#114): `README.md`: *Try it early, tell us what's missing* sends testers to [Urbex's Discord](https://discord.gg/hUGWTT6fQT) - `#support` for problems (with the details the old text asked for), `#feedback` for ideas and what's missing, a 🧪 reaction in `#welcome` to try early builds - and says who answers: the support bot first, from the docs of the latest release, then the maintainers.
-- **Devices for an application - /dev/net/tun for a VPN client, the operator's pct set** (#115): `devices` in the services table;
-- **The healthcheck falls back to curl - the home-lab recipes get theirs back** (#116): `docs/cookbook.md`: Vaultwarden (`healthcheck: /alive`), Paperless-ngx (`/`) and Jellyfin (`/health`) get their healthchecks back. Vaultwarden's "No healthcheck" note becomes a line on `/alive`. *Use your own Dockerfile* now says the image needs `wget` or `curl`.
-- **Apply refuses an urbex.yaml not committed in a git repo, before creating anything** (#117): `docs/cookbook.md`: the Vaultwarden recipe says what `apply` prints without the commit: a refusal before anything is created, with the command to run. It used to show git's error after the LXC was made. The commit step stays.
-- **A share in a group is one mount point of its LXC** (#118): `docs/reference/manifest.md`, *Volumes*: in a group, a share is one mount point of the group's LXC. That's one command, read-only on the LXC only if every application naming it only reads it.
-- **An application joins another's network in its group - a VPN sidecar** (#119): `network` and `capabilities` in the services table;
-- **Backups of the machines on Proxmox - the backup token, backups in urbex.platform.yaml, ADR-0036 amended** (#121): `docs/reference/credentials.md`: *Proxmox backup token* - what it may do (`VM.Audit`, `VM.Backup` on the pool; `Datastore.AllocateSpace`, `Datastore.Audit` on the storage), the `pveum` commands to create it, the privilege-separated intersection (the user *and* the token), the storage added by hand, the PBS side (roles on the datastore, PBS on another device, `crypt-mode=none` without a key), turni...
-- **An architecture diagram - one CLI, driven by Claude Code, other agents or you** (#123): `README.md`, "How it works": a Mermaid architecture diagram in four layers - who drives Urbex (Claude Code with the urbex plugin, other LLM agents with a shell, the user in a terminal), the `urbex` CLI (its main commands, the two manifests, the urbex-op image), the tools it drives (Terraform, Ansible, Proxmox API, Forgejo, Komodo, SOPS + age, Technitium, Cloudflare Tunnel, Keycloak, Prometheus, Lo...
-- **Urbex restore --machine --from proxmox - a whole machine back from its backup** (#124): The docs of `urbex restore <env|platform> --machine <name> --from proxmox [--at]`, ADR-0036's whole-machine restore.
-- **The applications that use one waiting for a device wait with it** (#126): `docs/cookbook.md`, *Give an application a device of the node*: the applications that use the one waiting for its device (such as a client with `network: gluetun`) wait with it, and `urbex apply` names them, with its message.
-- **The healthcheck probes with a GET** (#127): `docs/reference/manifest.md`: `healthcheck` is probed with a GET, `wget -q -O /dev/null ...`, and an endpoint may refuse `HEAD`.
-- **The file layer of the backups - restic to a bucket or a share, the backup password and the bucket's key** (#129): *Backups* introduces the two layers;
-- **Urbex restore platform - the forge, Komodo and Keycloak back from the file layer** (#130): The docs of `urbex restore platform`: the forge's, Komodo's and Keycloak's data back from the file layer, as one backup run left them.
-- **Every LXC resolves through Technitium only - ADR-0027 amended** (#132): `docs/decisions/0027-service-conventions.md`: **amended**. Every LXC resolves through Technitium only. Technitium's own LXC resolves through itself, then the forwarders (it needs the internal names, and runs before Technitium on a first bootstrap). The template uses the forwarders.
-- **Monitoring - the backups alert runbook, status and doctor per layer** (#133): `docs/cookbook.md`: *The backups alert* - the two alerts (*A machine has no recent backup*, *The last backup run failed*), how to find what failed (`urbex status`, `urbex doctor`, the Action's error lines in Grafana, its last run in Komodo), the usual causes, running the Action again, the dashboard's *Backups* row.
-- **The projects' data in the file layer, and urbex restore <env>** (#134): The docs of urbforge/urbex-cli#123's first PR: the backups' file layer copies the projects' data, and `urbex restore <env>` puts it back.
-- **Urbex bootstrap --restore and the full-loss drill** (#135): //claude.com/claude-code)
-- **Apply pauses the GitOps Procedure; urbex doctor checks it** (#136): //claude.com/claude-code)
-- **Java4Shell fixed in Keycloak and the runtime: java JRE, not only mitigated** (#137): Docs of urbforge/urbex-cli#204: Keycloak and the `runtime: java` JRE now run OpenJDK 21.0.13.1, with the Java4Shell (CVE-2026-114938) fix.
+- **Added**: *From 0.2.0 to 0.3.0* in the upgrading guide - an in-place
+  upgrade: the tools, `urbex bootstrap`, then `urbex apply` for each
+  environment, and what those commands do once.
+- **Added**: backups and restore, ADR-0036 as built - the Proxmox layer
+  and the backup token (#121), the file layer, the backup password and
+  the bucket's key (#129), the projects' data and `urbex restore <env>`
+  (#134), `urbex restore --machine --from proxmox` (#124) and `urbex
+  restore platform` (#130), the backups alert runbook and their state in
+  status and doctor (#133), and *Rebuild the platform after a full loss*
+  with `urbex bootstrap --restore`, from the drill on our test node
+  (#135).
+- **Added**: applications that share one LXC, `lxc:` (#108, ADR-0037
+  proposed in #106); devices such as `/dev/net/tun` for a VPN client
+  (#115, #126); an application joining another's network, `network:` and
+  `capabilities:` (#119); a share in a group is one mount point of its
+  LXC (#118).
+- **Added**: the Proxmox node's metrics and alerts, with an optional
+  read-only token (#104); `docker.registryMirrors`, to pull from Docker
+  Hub through a cache (#107).
+- **Changed**: the home-lab recipes get their healthchecks back, now that
+  a healthcheck falls back to `curl` and probes with a GET (#116, #127);
+  `urbex apply` refuses an `urbex.yaml` not committed in a git repository
+  before creating anything (#117).
+- **Changed**: every LXC resolves through Technitium only - ADR-0027
+  amended (#132); `urbex apply` pauses the GitOps Procedure while it
+  deploys, and `urbex doctor` checks it (#136).
+- **Security**: Java4Shell fixed in Keycloak and the `runtime: java` JRE
+  (OpenJDK 21.0.13.1), not only mitigated (#137).
+- **Changed**: the README has an architecture diagram (#123) and sends
+  testers to Urbex's Discord server (#114); the install docs move to
+  0.3.0.
 
 ## [0.2.0] - 2026-11-20
 
