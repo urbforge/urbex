@@ -49,13 +49,13 @@ Download the new release's `urbex-op` over the old one. Its next command
 pulls the new image:
 
 ```sh
-curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.2.0/urbex-op
-urbex-op version                 # urbex-op 0.2.0, image ghcr.io/urbforge/urbex-op:0.2.0
+curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.3.0/urbex-op
+urbex-op version                 # urbex-op 0.3.0, image ghcr.io/urbforge/urbex-op:0.3.0
 urbex-op 'urbex version'         # pulls the image the first time
 urbex-op 'urbex doctor'
 ```
 
-Put the version you are moving to in the URL (`v0.2.0` above is an
+Put the version you are moving to in the URL (`v0.3.0` above is an
 example). The old image stays on your machine until you remove it, e.g.
 `podman rmi ghcr.io/urbforge/urbex-op:0.1.0`. To go back, download the
 old release's `urbex-op`.
