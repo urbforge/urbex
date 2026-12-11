@@ -22,7 +22,7 @@ here.
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-10
+## [0.3.0] - 2026-12-11
 
 The docs for urbex 0.3.0: backups and restore, the full-loss rebuild of
 the platform, applications that share an LXC, use a device or join a
