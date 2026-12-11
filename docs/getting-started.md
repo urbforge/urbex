@@ -7,7 +7,7 @@ any other AI agent, or the commands typed by you. Allow an hour the
 first time, most of it spent waiting for downloads.
 
 > ⚠️ Urbex is a preview release
-> ([v0.2.0](https://github.com/urbforge/urbex-cli/releases/tag/v0.2.0)).
+> ([v0.3.0](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.0)).
 > Everything here has been run end to end on a real Proxmox VE 9.2 node -
 > see [`status.md`](status.md) and
 > [`known-limitations.md`](known-limitations.md).
@@ -149,6 +149,11 @@ Proxmox (above), and the tokens, which you enter in your own terminal so
 that they never go through a chat.
 
 ## Where to go from here
+
+- **Backups**: off until you configure them - the machines on a Proxmox
+  backup storage and the data off the node
+  ([7. Backups](getting-started/with-the-cli.md#7-backups),
+  [every field](reference/platform-config.md#backups)).
 
 - **A home lab**: self-hosted apps from their images - one app with its
   data ([Vaultwarden](cookbook.md#run-a-home-lab-app-from-its-image)),

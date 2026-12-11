@@ -22,10 +22,18 @@ here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+The docs for urbex 0.3.0: backups and restore, the full-loss rebuild of
+the platform, applications that share an LXC, use a device or join a
+VPN's network, the Java4Shell fix, and how to move a 0.2.0 platform in
+place ([upgrading](docs/upgrading.md#from-020-to-030)). The plugin is
+0.2.8: its backup and restore steps need urbex 0.3.0.
+
 ### Plugin 0.2.8
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex bootstrap --restore` needs
-the release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill runs `urbex bootstrap --restore` only when
   the user says the platform is lost, then applies and restores each
@@ -34,7 +42,7 @@ the release after 0.2.0.
 ### Plugin 0.2.7
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore <env>` needs the
-release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore <env>
   --yes`, which puts an environment's data back from the file layer
@@ -43,7 +51,7 @@ release after 0.2.0.
 ### Plugin 0.2.6
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore platform` needs
-the release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore platform
   --yes`, as for a whole machine, and runs `urbex bootstrap` after it
@@ -52,7 +60,7 @@ the release after 0.2.0.
 ### Plugin 0.2.5
 
 Needs **urbex 0.1.0 or later, major 0**; the file layer of the backups
-needs the release after 0.2.0.
+needs urbex 0.3.0.
 
 - **Added**: the `setup` skill tells the user to store the backup
   password with the age key, off the platform, when bootstrap shows it,
@@ -62,11 +70,45 @@ needs the release after 0.2.0.
 ### Plugin 0.2.4
 
 Needs **urbex 0.1.0 or later, major 0**; `urbex restore` needs the
-release after 0.2.0.
+urbex 0.3.0.
 
 - **Added**: the `cli` skill asks the user before `urbex restore ...
   --yes`, after showing which backup the command without `--yes` would
   restore (urbforge/urbex-cli#121).
+
+### Docs
+
+- **Added**: *From 0.2.0 to 0.3.0* in the upgrading guide - an in-place
+  upgrade: the tools, `urbex bootstrap`, then `urbex apply` for each
+  environment, and what those commands do once.
+- **Added**: backups and restore, ADR-0036 as built - the Proxmox layer
+  and the backup token (#121), the file layer, the backup password and
+  the bucket's key (#129), the projects' data and `urbex restore <env>`
+  (#134), `urbex restore --machine --from proxmox` (#124) and `urbex
+  restore platform` (#130), the backups alert runbook and their state in
+  status and doctor (#133), and *Rebuild the platform after a full loss*
+  with `urbex bootstrap --restore`, from the drill on our test node
+  (#135).
+- **Added**: applications that share one LXC, `lxc:` (#108, ADR-0037
+  proposed in #106); devices such as `/dev/net/tun` for a VPN client
+  (#115, #126); an application joining another's network, `network:` and
+  `capabilities:` (#119); a share in a group is one mount point of its
+  LXC (#118).
+- **Added**: the Proxmox node's metrics and alerts, with an optional
+  read-only token (#104); `docker.registryMirrors`, to pull from Docker
+  Hub through a cache (#107).
+- **Changed**: the home-lab recipes get their healthchecks back, now that
+  a healthcheck falls back to `curl` and probes with a GET (#116, #127);
+  `urbex apply` refuses an `urbex.yaml` not committed in a git repository
+  before creating anything (#117).
+- **Changed**: every LXC resolves through Technitium only - ADR-0027
+  amended (#132); `urbex apply` pauses the GitOps Procedure while it
+  deploys, and `urbex doctor` checks it (#136).
+- **Security**: Java4Shell fixed in Keycloak and the `runtime: java` JRE
+  (OpenJDK 21.0.13.1), not only mitigated (#137).
+- **Changed**: the README has an architecture diagram (#123) and sends
+  testers to Urbex's Discord server (#114); the install docs move to
+  0.3.0.
 
 ## [0.2.0] - 2026-11-20
 
@@ -163,5 +205,7 @@ Needs **urbex 0.1.0 or later, major 0**.
 A preview: no backups of the platform yet, Proxmox only, a single
 operator. See the [known limitations](docs/known-limitations.md).
 
-[Unreleased]: https://github.com/urbforge/urbex/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/urbforge/urbex/releases/tag/v0.3.0
+[0.2.0]: https://github.com/urbforge/urbex/releases/tag/v0.2.0
 [0.1.0]: https://github.com/urbforge/urbex/releases/tag/v0.1.0
