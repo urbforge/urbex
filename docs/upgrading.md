@@ -31,6 +31,11 @@ change.
      backups' metrics);
    - restarts Keycloak on 26.8.2, with its heap sized on its LXC's
      memory.
+
+   If it stops on *Stack busy* (`urbex-keycloak`), run it again. The
+   GitOps Procedure deployed Keycloak while bootstrap ran, and its image
+   build outlasted bootstrap's wait. Fixed in 0.3.1
+   ([urbforge/urbex-cli#211](https://github.com/urbforge/urbex-cli/issues/211)).
 3. `urbex apply <env>` for each environment of each project. Once, it
    restarts each of the environment's LXCs for 10-20 seconds, for the
    same nameserver. From now on `urbex apply` pauses the `urbex-gitops`
