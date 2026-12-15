@@ -94,8 +94,10 @@ What the planned additions of v1 became:
 - Keycloak in production mode, a `platform` realm for admin SSO - E7
   (M4).
 - **Hosts beyond Proxmox**: a server you bring over SSH, then Hetzner
-  Cloud, then DigitalOcean (ADR in
-  [urbex#24](https://github.com/urbforge/urbex/issues/24)) - E3-bis (M3).
+  Cloud, then DigitalOcean, with placement profiles from one host for
+  everything to one machine per service
+  ([ADR-0039](decisions/0039-hosts-beyond-proxmox.md), proposed) - E3-bis
+  (M3).
 - ~~**Backups and restore** of Forgejo, Komodo, Keycloak, databases and
   volumes~~ - done: whole machines on Proxmox and the data off the node
   with restic, every day, their restore and the rebuild of a lost
@@ -106,8 +108,9 @@ What the planned additions of v1 became:
 
 ## v2+ — future evolutions
 
-- **Cloud providers** beyond Proxmox: Azure, GCP, AWS (VPS hosts come
-  first, in E3-bis).
+- **Cloud providers** after your own server, Hetzner Cloud and
+  DigitalOcean (E3-bis): AWS, GCP, Azure
+  ([ADR-0039](decisions/0039-hosts-beyond-proxmox.md)).
 - **Git servers** beyond Forgejo: GitHub, GitLab.
 - **Container registries** beyond Forgejo: ghcr.io (paired with GitHub).
 - **CI/CD** beyond Komodo: GitHub Actions, ArgoCD.
