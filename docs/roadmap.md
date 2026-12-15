@@ -93,9 +93,11 @@ What the planned additions of v1 became:
   ([ADR-0026](decisions/0026-technitium-internal-dns-records.md)).
 - Keycloak in production mode, a `platform` realm for admin SSO - E7
   (M4).
-- **Hosts beyond Proxmox**: a server you bring over SSH, then Hetzner
-  Cloud, then DigitalOcean, with placement profiles from one host for
-  everything to one machine per service
+- **Hosts beyond Proxmox**: nodes in the platform config. First an
+  always-on edge VPS for a home node (the public access layer, behind
+  CGNAT too) and your own servers over SSH, then Hetzner Cloud, then
+  DigitalOcean, with profiles from one host for everything to one
+  machine per service
   ([ADR-0039](decisions/0039-hosts-beyond-proxmox.md), proposed) - E3-bis
   (M3).
 - ~~**Backups and restore** of Forgejo, Komodo, Keycloak, databases and
@@ -108,8 +110,8 @@ What the planned additions of v1 became:
 
 ## v2+ — future evolutions
 
-- **Cloud providers** after your own server, Hetzner Cloud and
-  DigitalOcean (E3-bis): AWS, GCP, Azure
+- **Cloud providers** after your own server, the edge VPS, Hetzner
+  Cloud and DigitalOcean (E3-bis): AWS, GCP, Azure
   ([ADR-0039](decisions/0039-hosts-beyond-proxmox.md)).
 - **Git servers** beyond Forgejo: GitHub, GitLab.
 - **Container registries** beyond Forgejo: ghcr.io (paired with GitHub).
