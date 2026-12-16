@@ -1863,6 +1863,10 @@ With `observability.alerts`, Urbex owns Grafana's notification policies
 point or policy added by hand in Grafana's UI is not used. Without it,
 Urbex leaves them alone.
 
+Grafana reaches the channels even while Technitium, the LXCs' only
+nameserver, is down: its container alone falls back to the first
+forwarder ([Technitium is not answering](#technitium-is-not-answering)).
+
 ## An LXC was recreated
 
 When an LXC is destroyed and created again under the same name - `urbex
@@ -1946,13 +1950,23 @@ docker compose logs --tail 50          # why it stopped
 ```
 
 The alert resolves within a few minutes of Technitium answering, and
-`urbex doctor` passes again. Grafana itself asks a forwarder
-(`dns.forwarders`, else `proxmox.network.dnsServers` or the gateway)
-when Technitium doesn't answer, so the alert still reaches Telegram,
-Discord or the webhook; it is checked by `blackbox-exporter` in the
-observability Stack, which Prometheus reads inside the Stack, without
-going through Technitium. When only one name fails - a record, or the
-forwarders - there is no alert: `urbex doctor` tells them apart.
+`urbex doctor` passes again.
+
+`blackbox-exporter`, in the observability Stack, asks Technitium for
+the two names every 30 seconds, and Prometheus reads it inside the
+Stack, without going through Technitium. When only one name fails - a
+record, or the forwarders - there is no alert: `urbex doctor` tells
+them apart.
+
+Grafana itself asks a forwarder (`dns.forwarders`, else
+`proxmox.network.dnsServers` or the gateway) when Technitium doesn't
+answer, so the alert still reaches Telegram, Discord or the webhook.
+It is the one exception to "Technitium only"
+([ADR-0027](decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)):
+the forwarder is given to Docker, whose resolver asks it only when
+Technitium doesn't answer, and the container sees only that resolver,
+so the musl race that made Technitium the only nameserver doesn't
+apply.
 
 ## Drive Urbex from an LLM agent
 

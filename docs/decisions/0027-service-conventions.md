@@ -140,6 +140,18 @@ fails when an entry - or a container in any compose file - lacks them.
   An intermittent wrong answer for internal names is worse than the
   fallback was worth.
 
+  *The one exception* ([urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185),
+  Teg, 2026-12-16): Grafana's container, on the observability LXC,
+  resolves through Technitium, then the first forwarder. The alert
+  saying Technitium is down must still reach Telegram, Discord or the
+  webhook, whose names Technitium can't answer then. The musl race
+  doesn't apply: the forwarder is given to Docker (compose `dns:`), not
+  written to the container's `resolv.conf`. The container sees only
+  Docker's embedded resolver, which asks the servers in turn - the
+  forwarder only when Technitium doesn't answer - and returns
+  Technitium's NXDOMAIN as it is. The other containers and the LXC
+  itself keep Technitium only.
+
   **The cost**: Technitium is a single point of failure for every
   LXC's DNS. While it is down, nothing on the other LXCs resolves -
   internal names and public ones: image pulls, `apt`, the Cloudflare
