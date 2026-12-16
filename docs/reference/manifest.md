@@ -169,6 +169,24 @@ In every case:
 - there is one image per commit of `main`, tagged with the commit's short
   hash, plus one tag per release (`1.4.2`) on the same image.
 
+### Java memory
+
+In Docker on an LXC the JVM sees no memory limit of its own, and would
+size its heap on the Proxmox node's memory. So Urbex tells a `runtime:
+java` application's JVM how much it has: `-XX:MaxRAM` set to the
+application's `resources.memory` less 256 MiB (at least half of it), in
+`JDK_JAVA_OPTIONS`, from its
+[`urbex.defaults.env`](gitops-repo.md#urbexdefaultsenv). The JVM's
+default percentages apply to it: with the default 1 GiB, `MaxRAM` is
+768 MiB and the heap at most 192 MiB.
+
+- For a bigger heap, raise `resources.memory`, or set the JVM's own
+  flags: `-Xmx` or `-XX:MaxRAMPercentage` in `JAVA_TOOL_OPTIONS`, in
+  `config.env`. Keep `-XX:-UseBASE64Intrinsics` in it: the image sets
+  it there, and your value replaces the image's.
+- To set `JDK_JAVA_OPTIONS` yourself, put it in `config.env`: it
+  replaces Urbex's, `MaxRAM` included.
+
 ## Applications from published images
 
 An application can run a published image, pulled as it is, instead of
