@@ -85,6 +85,18 @@ fails for no clear reason.
   [credentials](credentials.md#proxmox-api-token)), the storage holds
   container and VM disks, the LXC template is on the node, the bridge
   exists.
+- **dns**, once the platform exists (bootstrap stored Technitium's
+  token): Technitium, every LXC's only nameserver, asked at its address
+  on port 53 as the LXCs ask it - the forge's internal name
+  (`git.<zone>`, which must answer with the forge's address) and an
+  external one (`docker.io`, through its forwarders). When neither
+  answers, one `fail`, *technitium doesn't answer*: until it does, no
+  LXC resolves any name, and image pulls, `apt`, the forge, Komodo and
+  the applications fail; the fix says how to start it again. Otherwise
+  a line for each: a missing or wrong internal record (`urbex bootstrap`
+  registers them again), or forwarders that don't answer
+  (`dns.forwarders`, `proxmox.network.dnsServers`). Grafana alerts on
+  the same: [Technitium is not answering](../cookbook.md#technitium-is-not-answering).
 - **cloudflare**, with an account in the config: the token is active and
   sees the zone of `domain`.
 - **alerts**, with `observability.alerts` in the config: each channel's
