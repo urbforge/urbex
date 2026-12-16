@@ -1935,8 +1935,16 @@ once. `urbex doctor` says the same, from your machine:
 
 ```
 dns:
-  fail  technitium         doesn't answer at 192.168.1.202:53 (lookup git.urbex.example.com. on 192.168.1.202:53: i/o timeout). It is every LXC's only nameserver: until it answers, no machine resolves any name, and image pulls, apt, the forge, Komodo and the applications fail
+  fail  technitium         doesn't answer at 192.168.1.202:53 (git.urbex.example.com: read udp 192.168.1.30:54670->192.168.1.202:53: i/o timeout). It is every LXC's only nameserver: until it answers, no machine resolves any name, and image pulls, apt, the forge, Komodo and the applications fail
                            -> 'urbex status' shows its LXC, urbex-technitium: start it in Proxmox if it is stopped; if it runs, on the LXC as root: 'cd /opt/urbex && docker compose ps', then 'docker compose up -d'
+```
+
+and, once it answers:
+
+```
+dns:
+  ok    internal names     git.urbex.example.com -> 192.168.1.200, through Technitium (192.168.1.202)
+  ok    external names     docker.io resolves through Technitium's forwarders
 ```
 
 Start it again: `urbex status` shows its LXC, `urbex-technitium`. If
@@ -1949,8 +1957,8 @@ docker compose up -d                   # start it
 docker compose logs --tail 50          # why it stopped
 ```
 
-The alert resolves within a few minutes of Technitium answering, and
-`urbex doctor` passes again.
+The alert fires about four minutes after Technitium stops answering,
+and resolves within a minute of it answering again.
 
 `blackbox-exporter`, in the observability Stack, asks Technitium for
 the two names every 30 seconds, and Prometheus reads it inside the
