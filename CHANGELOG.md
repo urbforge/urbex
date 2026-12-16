@@ -24,12 +24,27 @@ here.
 
 ## [0.3.1] - 2026-12-16
 
-<!-- The intro: a paragraph for users - what this release brings, and what to read first (Breaking, Upgrading). Then edit the draft below. -->
+The docs for urbex 0.3.1, a release of fixes: how to move a 0.3.0
+platform ([upgrading](docs/upgrading.md#from-030-to-031): the tools,
+then `urbex apply` for the environments with a `runtime: java`
+application), a `runtime: java` application's memory, and `urbex
+bootstrap` pausing the GitOps Procedure. The plugin is unchanged
+(0.2.8).
 
 ### Changed
 
-- **If the first bootstrap of a 0.3.0 upgrade stops on Stack busy, run it again** (#145): `docs/upgrading.md`, *From 0.2.0 to 0.3.0*, step 2: if `urbex bootstrap` stops on *Stack busy* (`urbex-keycloak`), run it again. The note gives the cause and says it is fixed in 0.3.1 (urbforge/urbex-cli#211).
-- **A runtime: java app's JVM is sized on its own memory** (#141): //claude.com/claude-code)
+- **A `runtime: java` application's JVM is sized on its own memory**
+  (#141): the manifest reference's *Java memory* and the GitOps repo
+  reference say how its heap follows `resources.memory`
+  (`urbex.defaults.env`), and how to override it in `config.env`
+  (urbforge/urbex-cli#202).
+- **`urbex bootstrap` pauses the `urbex-gitops` Procedure** while it
+  runs, as `urbex apply` does: in the CLI reference, doctor's *gitops*
+  check and the known limitations (urbforge/urbex-cli#211). The
+  *Stack busy* note of the 0.2.0 to 0.3.0 upgrade (#145) now says that
+  0.3.1 fixes it, and the known limitation is gone.
+- **Upgrading**: a *From 0.3.0 to 0.3.1* section, and the install
+  instructions moved to 0.3.1.
 
 ## [0.3.0] - 2026-12-11
 

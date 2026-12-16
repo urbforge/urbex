@@ -112,10 +112,10 @@ fails for no clear reason.
     alert](../cookbook.md#the-backups-alert).
 - **gitops**, with Komodo's keys: whether the `urbex-gitops` Procedure,
   which deploys the pushes to the GitOps repo, runs on its webhook and
-  its schedule. `urbex apply` pauses it while it deploys its own Stacks,
-  and turns it back on when it ends, also on an error, Ctrl-C or a lost
-  SSH session. Only an apply killed outright (`kill -9`, the machine
-  going down) leaves it paused: a `warn`, fixed by `urbex bootstrap` or
+  its schedule. `urbex apply` and `urbex bootstrap` pause it while they
+  deploy their own Stacks, and turn it back on when they end, also on an
+  error, Ctrl-C or a lost SSH session. Only one killed outright (`kill
+  -9`, the machine going down) leaves it paused: a `warn`, fixed by `urbex bootstrap` or
   the next apply.
 - **project**, run in a project's folder (with `urbex.yaml`, or
   `--file`): whether `urbex.yaml` is committed in the git repository at
@@ -283,6 +283,14 @@ the base services are updated. Its phases, what runs at the same time
 and how long each takes are drawn in [startup sequence](startup.md);
 `urbex status --progress` follows them live.
 
+On an existing platform, bootstrap pauses the `urbex-gitops` Procedure,
+which deploys the GitOps repo's pushes, before it touches the LXCs, as
+`urbex apply` does: it first waits for a run already in progress (up to
+20 minutes), and at the end - also on an error or Ctrl-C - turns the
+Procedure back on and runs it once. On a new platform it creates the
+Procedure paused. If Komodo doesn't answer when bootstrap starts, it
+warns and goes on.
+
 1. If `<dir>/urbex.platform.yaml` doesn't exist, writes a starter one and
    stops: edit it ([reference](platform-config.md)) and run again.
 2. Validates the platform config, the credentials (`URBEX_PROXMOX_TOKEN`,
@@ -306,7 +314,8 @@ and how long each takes are drawn in [startup sequence](startup.md);
    they install, the LXCs of Keycloak, the observability stack and the
    tunnel pull, one at a time, the images of the Stacks Komodo deploys
    on them later.
-   Every LXC resolves through Technitium, then `dns.forwarders`.
+   Every LXC resolves through Technitium only; Technitium's own LXC
+   through itself, then `dns.forwarders`.
 6. Mints a Technitium API token (with the generated
    `URBEX_TECHNITIUM_ADMIN_PASSWORD`, which Ansible also set as
    Technitium's own admin password), creates the internal zone

@@ -12,6 +12,27 @@ or the `CHANGELOG.md` of [urbex-cli](https://github.com/urbforge/urbex-cli/blob/
 and of [this repository](../CHANGELOG.md): their *Breaking* and
 *Upgrading* sections say when a command is needed after upgrading.
 
+## From 0.3.0 to 0.3.1
+
+Fixes only; the platform doesn't change.
+
+1. Upgrade the tools ([with urbex-op](#with-urbex-op), or
+   [natively](#native)).
+2. `urbex apply <env>` for each environment with a `runtime: java`
+   application. Its JVM is then sized on the application's memory,
+   `resources.memory`, not on the Proxmox node's
+   ([urbforge/urbex-cli#202](https://github.com/urbforge/urbex-cli/issues/202)):
+   with the default 1 GiB the heap is at most 192 MiB, where until now
+   it could grow past the LXC and swap. If the application needs more,
+   raise `resources.memory`, or set `-Xmx` in `JAVA_TOOL_OPTIONS` in
+   its `config.env` ([Java memory](reference/manifest.md#java-memory)).
+   Other environments need nothing.
+
+`urbex bootstrap` now pauses the `urbex-gitops` Procedure while it runs,
+as `urbex apply` does, so it no longer stops on *Stack busy* when the
+Procedure deploys a Stack meanwhile
+([urbforge/urbex-cli#211](https://github.com/urbforge/urbex-cli/issues/211)).
+
 ## From 0.2.0 to 0.3.0
 
 0.3.0 is an in-place upgrade: the platform, its data and your projects
@@ -32,9 +53,9 @@ change.
    - restarts Keycloak on 26.8.2, with its heap sized on its LXC's
      memory.
 
-   If it stops on *Stack busy* (`urbex-keycloak`), run it again. The
-   GitOps Procedure deployed Keycloak while bootstrap ran, and its image
-   build outlasted bootstrap's wait. Fixed in 0.3.1
+   With 0.3.1 or later, bootstrap pauses the GitOps Procedure meanwhile.
+   0.3.0 itself could stop on *Stack busy* (`urbex-keycloak`), when the
+   Procedure deployed Keycloak while bootstrap ran: run it again
    ([urbforge/urbex-cli#211](https://github.com/urbforge/urbex-cli/issues/211)).
 3. `urbex apply <env>` for each environment of each project. Once, it
    restarts each of the environment's LXCs for 10-20 seconds, for the
