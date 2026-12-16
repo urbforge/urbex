@@ -22,6 +22,15 @@ here.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+<!-- The intro: a paragraph for users - what this release brings, and what to read first (Breaking, Upgrading). Then edit the draft below. -->
+
+### Changed
+
+- **If the first bootstrap of a 0.3.0 upgrade stops on Stack busy, run it again** (#145): `docs/upgrading.md`, *From 0.2.0 to 0.3.0*, step 2: if `urbex bootstrap` stops on *Stack busy* (`urbex-keycloak`), run it again. The note gives the cause and says it is fixed in 0.3.1 (urbforge/urbex-cli#211).
+- **A runtime: java app's JVM is sized on its own memory** (#141): //claude.com/claude-code)
+
 ## [0.3.0] - 2026-12-11
 
 The docs for urbex 0.3.0: backups and restore, the full-loss rebuild of
@@ -205,7 +214,8 @@ Needs **urbex 0.1.0 or later, major 0**.
 A preview: no backups of the platform yet, Proxmox only, a single
 operator. See the [known limitations](docs/known-limitations.md).
 
-[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/urbforge/urbex/releases/tag/v0.3.1
 [0.3.0]: https://github.com/urbforge/urbex/releases/tag/v0.3.0
 [0.2.0]: https://github.com/urbforge/urbex/releases/tag/v0.2.0
 [0.1.0]: https://github.com/urbforge/urbex/releases/tag/v0.1.0

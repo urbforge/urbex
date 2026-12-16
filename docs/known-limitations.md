@@ -16,7 +16,7 @@ validation on a real Proxmox VE 9.2 node and Cloudflare account, and of
 Cloudflare Quick Tunnel
 ([ADR-0025](decisions/0025-cloudflare-quick-tunnel.md)) on the same node.
 
-**v0.3.0 is a preview release.** In short: backups restore whole
+**v0.3.1 is a preview release.** In short: backups restore whole
 machines, the platform's and the projects' data, and a whole lost
 platform, not yet a single database or file
 ([below](#operations-and-security)); Proxmox only
