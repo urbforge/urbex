@@ -22,7 +22,7 @@ here.
 
 ## [Unreleased]
 
-## [0.3.1] - 2026-12-16
+## [0.3.1] - 2026-12-17
 
 The docs for urbex 0.3.1, a release of fixes: how to move a 0.3.0
 platform ([upgrading](docs/upgrading.md#from-030-to-031): the tools,
