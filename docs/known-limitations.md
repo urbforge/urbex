@@ -16,7 +16,7 @@ validation on a real Proxmox VE 9.2 node and Cloudflare account, and of
 Cloudflare Quick Tunnel
 ([ADR-0025](decisions/0025-cloudflare-quick-tunnel.md)) on the same node.
 
-**v0.3.0 is a preview release.** In short: backups restore whole
+**v0.3.1 is a preview release.** In short: backups restore whole
 machines, the platform's and the projects' data, and a whole lost
 platform, not yet a single database or file
 ([below](#operations-and-security)); Proxmox only
@@ -46,8 +46,7 @@ minor release may change how something works (see
 | **A VM has no boot order**: Proxmox lets only a user with `Sys.Modify` on `/` set a VM's startup order, which a pool-scoped token doesn't have. After a reboot of the node a VM starts with the unordered machines, after the platform and the ordered LXCs; its Stack still waits for what it uses ([ADR-0031](decisions/0031-readiness-between-stacks.md)). | An administrator sets it once: `qm set <vmid> --startup order=<n>`. |
 | **No shares in a VM yet**: `urbex apply` refuses an application with `machine: vm` that declares one. | Keep such an application in an LXC; NFS and SMB shares mounted by the VM itself are next ([urbex-cli#83](https://github.com/urbforge/urbex-cli/issues/83)). |
 | **Switching an application between LXC and VM replaces its machine**, and Urbex doesn't move its data. | `urbex apply` refuses it for a machine with named volumes: copy the data out first. |
-| **`urbex apply` pauses the `urbex-gitops` Procedure while it deploys** ([urbex-cli#201](https://github.com/urbforge/urbex-cli/issues/201)), and pushes to the GitOps repo meanwhile wait for its end. Two applies at once share the pause: the first to end turns the Procedure back on for both, and the other may deploy some Stacks twice. An apply killed outright (`kill -9`, the machine going down) leaves the Procedure paused. | `urbex doctor` warns about a paused Procedure; `urbex bootstrap`, or the next apply, turns it back on. |
-| **`urbex bootstrap` doesn't pause the `urbex-gitops` Procedure** as `apply` does: if the Procedure deploys a Stack while bootstrap runs, bootstrap waits for it up to 10 minutes, then stops on *Stack busy*. Seen when upgrading from 0.2.0: Keycloak's image build, after its LXC restarted, outlasted the wait ([urbex-cli#211](https://github.com/urbforge/urbex-cli/issues/211), fixed in 0.3.1). | Run `urbex bootstrap` again: it is safe to re-run, and finds the Stack free. |
+| **`urbex apply` and `urbex bootstrap` pause the `urbex-gitops` Procedure while they deploy** ([urbex-cli#201](https://github.com/urbforge/urbex-cli/issues/201), [#211](https://github.com/urbforge/urbex-cli/issues/211)), and pushes to the GitOps repo meanwhile wait for their end. Two applies at once share the pause: the first to end turns the Procedure back on for both, and the other may deploy some Stacks twice. An apply killed outright (`kill -9`, the machine going down) leaves the Procedure paused. | `urbex doctor` warns about a paused Procedure; `urbex bootstrap`, or the next apply, turns it back on. |
 | **Per-project Proxmox isolation** (resource pool, user group, technical users per project) isn't implemented: every LXC goes in the platform's pool, managed with the operator's token. | Planned ([roadmap](roadmap.md)). |
 | **Keycloak's first start builds its image**, once per platform: about 7 minutes on a home lab node, which `urbex bootstrap` and `urbex apply` wait for (up to 15 minutes). Later starts take under a minute ([ADR-0029](decisions/0029-keycloak-production-postgresql.md)). | Wait. |
 | **Base-service images** of Technitium, Prometheus, Loki and Grafana use `latest`. | - |
