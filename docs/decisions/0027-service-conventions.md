@@ -140,13 +140,29 @@ fails when an entry - or a container in any compose file - lacks them.
   An intermittent wrong answer for internal names is worse than the
   fallback was worth.
 
+  *The one exception* ([urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185),
+  Teg, 2026-12-16): Grafana's container, on the observability LXC,
+  resolves through Technitium, then the first forwarder. The alert
+  saying Technitium is down must still reach Telegram, Discord or the
+  webhook, whose names Technitium can't answer then. The musl race
+  doesn't apply: the forwarder is given to Docker (compose `dns:`), not
+  written to the container's `resolv.conf`. The container sees only
+  Docker's embedded resolver, which asks the servers in turn - the
+  forwarder only when Technitium doesn't answer - and returns
+  Technitium's NXDOMAIN as it is. The other containers and the LXC
+  itself keep Technitium only.
+
   **The cost**: Technitium is a single point of failure for every
   LXC's DNS. While it is down, nothing on the other LXCs resolves -
   internal names and public ones: image pulls, `apt`, the Cloudflare
   tunnel's reconnections, the Cloudflare API from Komodo's Actions. Komodo's
-  agents already needed it for internal names. Watching it comes with
-  [urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185):
-  a `urbex doctor` check, and a Grafana alert when it stops answering.
+  agents already needed it for internal names. It is watched
+  ([urbforge/urbex-cli#185](https://github.com/urbforge/urbex-cli/issues/185)):
+  `urbex doctor` asks it for an internal name and an external one
+  ([the check](../reference/cli.md#urbex-doctor)), and Grafana alerts
+  when it stops answering for three minutes
+  ([Technitium is not answering](../cookbook.md#technitium-is-not-answering)),
+  reaching its channels through a forwarder meanwhile.
   Proxmox applies a running LXC's new nameserver only at its next start:
   Terraform restarts the LXC to apply it - once, the first time `urbex
   bootstrap` (the platform's LXCs) or `urbex apply` (an environment's)
@@ -207,7 +223,7 @@ where their compose files live and in who can repair them:
 
 | Kind | What | Komodo tag | Grafana label |
 |---|---|---|---|
-| the platform's services, created by Urbex | Gitea, Komodo, Technitium, Keycloak, Prometheus, Loki, Grafana, `pve-exporter`, the tunnel | `platform` | `kind="platform"` |
+| the platform's services, created by Urbex | Gitea, Komodo, Technitium, Keycloak, Prometheus, Loki, Grafana, `pve-exporter`, `blackbox-exporter`, the tunnel | `platform` | `kind="platform"` |
 | the users' applications | a project's services, frontends and databases | `app` | `kind="app"` |
 | technical agents running next to another service | Periphery, Alloy, the Quick Tunnel sidecar ([ADR-0025](0025-cloudflare-quick-tunnel.md)) | `agent` | `kind="agent"` |
 
@@ -236,6 +252,7 @@ where their compose files live and in who can repair them:
 | Prometheus | `urbex-observability` | `prometheus.<zone>` | UI behind Access; remote write internal | platform |
 | Loki | `urbex-observability` | `loki.<zone>` | API behind Access; push internal | platform |
 | `pve-exporter` - the Proxmox node's metrics, only with the [monitoring token](../reference/credentials.md#proxmox-monitoring-token) | `urbex-observability` | - (scraped inside the Stack) | none (calls the node's API) | platform |
+| `blackbox-exporter` - asks Technitium for an internal and an external name, for its alert (urbforge/urbex-cli#185) | `urbex-observability` | - (scraped inside the Stack) | none (calls Technitium) | platform |
 | Tunnel (`cloudflared`) | `urbex-tunnel` | `tunnel.<zone>` | none (outbound only) | platform |
 | Build cache pruning (`docker` CLI, urbforge/urbex-cli#92) | `urbex-komodo` | none (no endpoint) | none | platform |
 | Periphery | every LXC | - (connects out to Komodo) | internal | agent |

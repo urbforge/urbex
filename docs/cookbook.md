@@ -77,6 +77,7 @@ copy of the GitOps repo.
 - [Bootstrap was interrupted](#bootstrap-was-interrupted)
 - [Ansible refuses an LXC: host key changed](#ansible-refuses-an-lxc-host-key-changed)
 - [The LXCs can't resolve names](#the-lxcs-cant-resolve-names)
+- [Technitium is not answering](#technitium-is-not-answering)
 - [Drive Urbex from an LLM agent](#drive-urbex-from-an-llm-agent)
 - [Known limitations and workarounds](#known-limitations-and-workarounds)
 
@@ -1862,6 +1863,10 @@ With `observability.alerts`, Urbex owns Grafana's notification policies
 point or policy added by hand in Grafana's UI is not used. Without it,
 Urbex leaves them alone.
 
+Grafana reaches the channels even while Technitium, the LXCs' only
+nameserver, is down: its container alone falls back to the first
+forwarder ([Technitium is not answering](#technitium-is-not-answering)).
+
 ## An LXC was recreated
 
 When an LXC is destroyed and created again under the same name - `urbex
@@ -1916,6 +1921,60 @@ proxmox:
 
 and run `urbex bootstrap` (or `urbex apply <env>`) again: Terraform
 updates the LXCs and Ansible picks up where it stopped.
+
+## Technitium is not answering
+
+Grafana's alert "Technitium is not answering" (folder `urbex`, group
+`urbex-dns`, `critical`) means that for three minutes Technitium has
+answered neither the forge's internal name nor an external one.
+Technitium is every LXC's only nameserver
+([ADR-0027](decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)): until
+it answers, no machine resolves any name, internal or external, and
+image pulls, `apt`, the forge, Komodo and the applications all fail at
+once. `urbex doctor` says the same, from your machine:
+
+```
+dns:
+  fail  technitium         doesn't answer at 192.168.1.202:53 (git.urbex.example.com: read udp 192.168.1.30:54670->192.168.1.202:53: i/o timeout). It is every LXC's only nameserver: until it answers, no machine resolves any name, and image pulls, apt, the forge, Komodo and the applications fail
+                           -> 'urbex status' shows its LXC, urbex-technitium: start it in Proxmox if it is stopped; if it runs, on the LXC as root: 'cd /opt/urbex && docker compose ps', then 'docker compose up -d'
+```
+
+and, once it answers:
+
+```
+dns:
+  ok    internal names     git.urbex.example.com -> 192.168.1.200, through Technitium (192.168.1.202)
+  ok    external names     docker.io resolves through Technitium's forwarders
+```
+
+Start it again: `urbex status` shows its LXC, `urbex-technitium`. If
+the LXC is stopped, start it in Proxmox (`pct start <vmid>` on the
+node, as root). If it runs, on the LXC as root:
+
+```sh
+cd /opt/urbex && docker compose ps     # is the technitium container up?
+docker compose up -d                   # start it
+docker compose logs --tail 50          # why it stopped
+```
+
+The alert fires about four minutes after Technitium stops answering,
+and resolves within a minute of it answering again.
+
+`blackbox-exporter`, in the observability Stack, asks Technitium for
+the two names every 30 seconds, and Prometheus reads it inside the
+Stack, without going through Technitium. When only one name fails - a
+record, or the forwarders - there is no alert: `urbex doctor` tells
+them apart.
+
+Grafana itself asks a forwarder (`dns.forwarders`, else
+`proxmox.network.dnsServers` or the gateway) when Technitium doesn't
+answer, so the alert still reaches Telegram, Discord or the webhook.
+It is the one exception to "Technitium only"
+([ADR-0027](decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)):
+the forwarder is given to Docker, whose resolver asks it only when
+Technitium doesn't answer, and the container sees only that resolver,
+so the musl race that made Technitium the only nameserver doesn't
+apply.
 
 ## Drive Urbex from an LLM agent
 
