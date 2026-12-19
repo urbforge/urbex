@@ -22,6 +22,33 @@ here.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-19
+
+The docs for urbex 0.3.2, a security release: Keycloak 26.8.3, with the
+fix for a login bypass through an external identity provider
+(CVE-2026-127227, critical) and seven other Keycloak vulnerabilities.
+How to move a 0.3.1 platform is in
+[upgrading](docs/upgrading.md#from-031-to-032): the tools, then `urbex
+bootstrap`. Also the docs of `urbex doctor`'s Technitium check and of
+Grafana's alert when Technitium stops answering. The plugin is
+unchanged (0.2.8).
+
+### Changed
+
+- **Keycloak 26.8.3, for its security fixes** (#148): `docs/status.md`
+  names the Keycloak version Urbex pins, 26.8.3
+  (urbforge/urbex-cli#217).
+- **The Technitium check, and Grafana's alert when Technitium stops
+  answering** (#146): `urbex doctor`'s new **dns** group in the CLI
+  reference - it checks Technitium for an internal and an external
+  name, and says what a `fail` for *technitium doesn't answer* means
+  and what the lines for a record or for the forwarders mean - and the
+  alert's runbook (urbforge/urbex-cli#185).
+- **Upgrading**: a *From 0.3.1 to 0.3.2* section (`urbex bootstrap`,
+  and the one *Split-brain detected* error Keycloak may log at its
+  first start on 26.8.3, which can be ignored), and the install
+  instructions moved to 0.3.2.
+
 ## [0.3.1] - 2026-12-17
 
 The docs for urbex 0.3.1, a release of fixes: how to move a 0.3.0
@@ -229,7 +256,8 @@ Needs **urbex 0.1.0 or later, major 0**.
 A preview: no backups of the platform yet, Proxmox only, a single
 operator. See the [known limitations](docs/known-limitations.md).
 
-[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/urbforge/urbex/releases/tag/v0.3.2
 [0.3.1]: https://github.com/urbforge/urbex/releases/tag/v0.3.1
 [0.3.0]: https://github.com/urbforge/urbex/releases/tag/v0.3.0
 [0.2.0]: https://github.com/urbforge/urbex/releases/tag/v0.2.0
