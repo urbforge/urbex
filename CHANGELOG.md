@@ -22,6 +22,15 @@ here.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-19
+
+<!-- The intro: a paragraph for users - what this release brings, and what to read first (Breaking, Upgrading). Then edit the draft below. -->
+
+### Changed
+
+- **The Technitium check, and Grafana's alert when Technitium stops answering** (#146): `docs/reference/cli.md`: `urbex doctor`'s new **dns** group. It checks Technitium at its address for an internal and an external name. It says what one `fail` for *technitium doesn't answer* means, and what the separate lines for a record or for the forwarders mean. It links the alert's runbook.
+- **Keycloak 26.8.3, for its security fixes** (#148): `docs/status.md` names the Keycloak version Urbex pins: 26.8.3, for its security fixes (urbforge/urbex-cli#217). The upgrading section and the security note come with the 0.3.2 release PR.
+
 ## [0.3.1] - 2026-12-17
 
 The docs for urbex 0.3.1, a release of fixes: how to move a 0.3.0
@@ -229,7 +238,8 @@ Needs **urbex 0.1.0 or later, major 0**.
 A preview: no backups of the platform yet, Proxmox only, a single
 operator. See the [known limitations](docs/known-limitations.md).
 
-[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/urbforge/urbex/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/urbforge/urbex/releases/tag/v0.3.2
 [0.3.1]: https://github.com/urbforge/urbex/releases/tag/v0.3.1
 [0.3.0]: https://github.com/urbforge/urbex/releases/tag/v0.3.0
 [0.2.0]: https://github.com/urbforge/urbex/releases/tag/v0.2.0
