@@ -12,6 +12,29 @@ or the `CHANGELOG.md` of [urbex-cli](https://github.com/urbforge/urbex-cli/blob/
 and of [this repository](../CHANGELOG.md): their *Breaking* and
 *Upgrading* sections say when a command is needed after upgrading.
 
+## From 0.3.1 to 0.3.2
+
+A security release: Keycloak 26.8.3, with the fix for a login bypass
+through an external identity provider (CVE-2026-127227, critical) and
+seven other Keycloak vulnerabilities
+([urbforge/urbex-cli#217](https://github.com/urbforge/urbex-cli/issues/217)).
+Upgrade soon, even if your realms have no identity provider: some of
+the fixes apply without one. Keycloak's data, realms and users stay.
+
+1. Upgrade the tools ([with urbex-op](#with-urbex-op), or
+   [natively](#native)).
+2. `urbex bootstrap`. It recreates Keycloak on 26.8.3, which migrates
+   its realms at the first start, and adds Grafana's alert when
+   Technitium stops answering (a `blackbox-exporter` in the
+   observability Stack). Projects and environments need nothing.
+
+At its first start after 26.8.2, Keycloak may log one
+`ERROR ... Split-brain detected for cluster 'ISPN'`: the old
+container's entry is still in its database. It is harmless and can be
+ignored: Keycloak replaces the entry and goes on, and later starts
+don't log it. `urbex doctor` then checks Technitium too (its **dns**
+group).
+
 ## From 0.3.0 to 0.3.1
 
 Fixes only; the platform doesn't change.
