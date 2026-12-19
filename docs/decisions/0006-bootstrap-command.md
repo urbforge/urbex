@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR-0038](0038-one-apply-platform-and-environments.md)
+(proposed): the two modes stay, and the command that creates the
+platform becomes `urbex apply`; `urbex bootstrap` is an alias for one
+release.
 
 ## Context
 
