@@ -69,7 +69,19 @@ Then run it again:
 urbex-op 'urbex bootstrap'
 ```
 
-It takes about twenty minutes (1212 s on our test node, a quarter of it
+To have the file proposed instead, run this before the first
+`urbex bootstrap`. It reads the node, the LAN and your Cloudflare zone,
+and `--write` saves the result
+([reference](../reference/cli.md#urbex-discover)):
+
+```sh
+urbex-op 'urbex discover --proxmox https://192.168.1.10:8006 --write'
+```
+
+Either way, check that the address block is outside your DHCP range, fill
+in what is marked `FILL IN`, and run `urbex-op 'urbex doctor'`.
+
+Bootstrap takes about twenty minutes (1212 s on our test node, a quarter of it
 for the LXC template). It creates the platform's LXCs (Forgejo,
 Komodo, Technitium, Keycloak, observability, and the tunnel when
 Cloudflare is configured), configures them and connects them. At the end
@@ -124,6 +136,7 @@ Forgejo is now your app's remote. Every push to `main` is built and
 deployed to staging within a few minutes:
 
 ```sh
+git remote rename origin upstream    # only if you cloned the app from elsewhere
 git remote add origin http://192.168.1.200:3000/urbex/acme-app.git
 git fetch origin && git branch -u origin/main
 git commit -am "Better greeting" && git push

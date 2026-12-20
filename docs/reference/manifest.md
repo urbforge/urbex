@@ -86,7 +86,7 @@ nor an image of its own: its LXC pulls the image it declares (see
 | `image` | image reference without tag | required (without `runtime`) | A published image to run instead of building one, such as `docker.io/library/postgres` or `ghcr.io/immich-app/immich-server`. A name without a registry refers to Docker Hub. Only public images are supported. |
 | `version` | image tag | required with `image` | The tag to run, such as `17.6`. Each environment runs the digest this tag pointed to when it was resolved, recorded in its `version.env`, until `urbex deploy` resolves it again. |
 | `dockerfile` | path | required with `docker` | Path of the Dockerfile from the repo root; its directory is the build context. Ignored for other runtimes. |
-| `public` | boolean | `false` | Publish the service on the internet through the platform's Cloudflare Tunnel, at `<service>-<project>-urbex.<domain>` (prod) and `<service>-staging-<project>-urbex.<domain>` (staging). Its own auth is its gate. Needs Cloudflare in the [platform config](platform-config.md#public-hostnames). |
+| `public` | boolean | `false` | Publish the service on the internet through the platform's Cloudflare Tunnel, at `<service>-<project>-urbex.<domain>` (prod) and `<service>-staging-<project>-urbex.<domain>` (staging). Its own auth is its gate. Needs Cloudflare in the [platform config](platform-config.md#public-hostnames); with `cloudflare.quickTunnel` the address is a temporary `*.trycloudflare.com` one instead. |
 | `port` | 1-65535 | required with `runtime` | The port the service listens on. The container gets `PORT` set to it, and it is published on the LXC's IP at the same number. An application from a published image may omit it; if it declares one, the port is published in the same way, but `PORT` is not set, since such an image reads its own variables. `public` and `healthcheck` require a port. |
 | `healthcheck` | HTTP path | none | Path probed every 30 s from inside the container with a GET - `wget -q -O /dev/null http://localhost:<port><path>`, or `curl -fsS` when the image has no `wget` (an endpoint may refuse `HEAD`); an image with neither (or without a shell, such as a distroless one) can't be probed, and Docker's health log says so; three failures mark the container unhealthy, and `urbex` waits for healthy. Without it, a running container counts. |
 | `volumes` | list | | What the application keeps: named volumes and shares, mounted in the container. See [volumes](#volumes). |
@@ -652,6 +652,6 @@ command uses them yet (see [`status.md`](../status.md)).
 | A new service | `urbex apply <env>` in each environment. |
 | `public` | `urbex apply <env>` (it routes or unroutes the service). |
 | `frontend` added | `urbex apply <env>` in each environment. |
-| A removed service | Not handled: `urbex destroy <env>` and `apply` again, or remove its LXC, Stack, and folder by hand. |
+| A removed service | `urbex apply <env>` deletes its LXC, refusing one with named volumes unless `--delete-data`. Remove its Stack, folder, routes and internal DNS record by hand ([known limitations](../known-limitations.md#projects-and-deploys)). |
 | `env` | Nothing, once the environment exists: edit its `config.env` in the GitOps repo. |
 | `observability.logs` | `urbex apply <env>` (it installs or removes the log agent). |

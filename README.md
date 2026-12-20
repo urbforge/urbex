@@ -1,353 +1,170 @@
 # Urbex
 
-**Urbex - a self-hosted app platform: everything your apps need, on infrastructure you own.**
-
-With the CLI:
-
-![urbex apply staging, the app's URL, urbex release, urbex promote, urbex status](docs/demo/readme.gif)
-
-Or asking Claude Code, with [Urbex's plugin](docs/getting-started/with-claude-code.md):
-
-![Claude Code asked to deploy the app to staging, to release and promote it after asking first, and what runs where, as a table](docs/demo/claude.gif)
-
-<!-- The full video, bootstrap included, goes here (urbforge/redemptor#28, step 2). -->
-
-Write the app; Urbex gives it everything else - repositories, builds, deploys, login, networking, logs, backups. On your server, not someone else's cloud.
-
-Every environment, from a homelab to the cloud, should give applications the same fundamental services, the same way. Urbex is that platform.
-
-> **Status: preview release ([v0.3.1](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.1)).** The whole flow - from an
-> empty Proxmox node to an app in staging and production - runs end to end
-> and has been validated on a real server. Download `urbex`, or `urbex-op`
-> and its image, from the release - see
-> [Get Urbex](docs/getting-started/with-the-cli.md#1-get-urbex). A preview:
-> backups restore whole machines, the platform's and the projects' data
-> and a lost platform, not yet a single database or file; Proxmox only;
-> one operator - see the
-> [known limitations](docs/known-limitations.md). The CLI is open source
-> ([Apache-2.0](LICENSE)):
-> [`urbforge/urbex-cli`](https://github.com/urbforge/urbex-cli). We are
-> looking for testers: see
-> [Try it early, tell us what's missing](#try-it-early-tell-us-whats-missing).
-
-## Who it's for - today
-
-**You have a Proxmox node** - a homelab, a server at home or in a rack -
-and you want your apps on it the way a company would
-run them: staging and production, builds on every push, releases you
-promote, login, logs and metrics, secrets that are never in plain text,
-admin tools that aren't open to the internet. Without wiring all of it by
-hand, and with an AI agent able to drive it: "deploy to staging",
-"promote to production".
-
-**Or you self-host apps** - Vaultwarden, Jellyfin and the *arr stack,
-Paperless-ngx - and want each in its own LXC from its published image,
-pinned to a version, with its data in volumes and backups, linked to its
-database, on your NAS's media: see the
-[home lab recipes](docs/cookbook.md#run-a-home-lab-app-from-its-image).
-
-You don't need a Cloudflare account: `cloudflare.quickTunnel: true` gives
-every public service a `*.trycloudflare.com` address
-([ADR-0025](docs/decisions/0025-cloudflare-quick-tunnel.md)); it is for
-trying Urbex, not for production. `domain` in `urbex.platform.yaml` is
-still required (the Forgejo admin's e-mail, the default of `dns.zone`). A
-domain on Cloudflare gives you stable public names and Access in front of
-the admin tools.
-
-**Not yet for you if** you don't want to own a server: if "deploy" should
-just work, on a cloud you don't manage, wait for cloud VM support - it's
-on the [roadmap](docs/roadmap.md), and it's what opens Urbex to anyone
-who builds apps, vibe coders included.
-
-## What it looks like
-
-```sh
-urbex bootstrap            # once: the platform's services on your Proxmox node
-urbex init                 # in your app's repo: describe it in urbex.yaml
-urbex apply staging        # its staging environment; every push to main lands there
-urbex apply prod           # once: its production environment
-urbex release              # tag what staging runs
-urbex promote              # production runs the very images staging ran
-```
-
-Each of these is a single command an agent like Claude Code or Codex can
-run for you. With Claude Code, the `urbex` plugin in this repository
-sets Urbex up and runs it for you - see
-[Getting started with Claude Code](docs/getting-started/with-claude-code.md).
-[Getting started](docs/getting-started.md) shows every command and what
-it prints. And this is what you see in Grafana - the logs of every
-service, the platform's and your apps':
-
-![Logs of an app's services in Grafana](docs/images/grafana-urbex-logs.png)
+Urbex is a self-hosted application platform for Proxmox VE. It gives you
+one way to deploy and operate the software you use and the software you build.
 
 ## Why
 
-Every serious application needs the same things: a repository, a CI
-pipeline that builds its images, a CD pipeline that takes them to
-staging and production, an identity provider, an address people can
-reach, logs and monitoring, storage and backups, disaster recovery, high
-availability. Today whoever writes the app wires each of them by hand,
-and differently in every environment. Urbex is one standard ecosystem
-you install once - on your homelab or your cloud - and from then on each
-application declares what it needs in `urbex.yaml`, and gets it.
+Whether you run a media server or develop a web service, you need to know
+which version is running, where its data lives and what happened when a
+request failed. Urbex sets up the tools for that work once on your node.
+Git records the version and configuration for each environment. Grafana
+shows its logs and resource metrics. You can schedule backups when you
+configure a destination.
 
-## An operating system for your apps
+With a published image, you choose the version to deploy and when to update
+it. With your own code, Urbex also builds the image and deploys it to staging.
+Once you have verified it, you can promote that same image to production.
+Developers and coding agents can use the same release process through the CLI.
 
-Think of it as an operating system for applications: what an OS gives a program, Urbex gives an application.
+> **Preview.** Urbex currently supports a single Proxmox node. APIs,
+> configuration and behavior may change between releases. We welcome
+> feedback from beta testers on [Discord](https://discord.gg/hUGWTT6fQT).
 
-| An OS gives a program | Urbex gives an application | Today |
-| --- | --- | --- |
-| `exec` | build and deploy: CI builds the image, CD takes it to staging and production | available |
-| processes | an isolated environment per service (LXC), staging and production | available |
-| users and permissions | an identity provider (Keycloak): login, roles, a client per frontend | available |
-| network and DNS | internal DNS, a public tunnel, protected access (Cloudflare) | available |
-| filesystem | named volumes, node shares, a PostgreSQL your apps link to (`provides`/`uses`); daily backups - whole machines on Proxmox and the data off the node with restic, off until configured | available |
-| system logs and monitor | logs and resources in Grafana, every container in Komodo | available |
-| package manager | the platform's standard services, the same in every environment | available |
-| system restore | disaster recovery: `urbex restore` (a machine, the platform's data, an environment's) and `urbex bootstrap --restore` (a lost platform on a new node); high availability | disaster recovery available, high availability roadmap |
+[Getting started](#getting-started) · [Demo project](examples/demo/) ·
+[CLI demo](docs/demo/readme.gif) · [Documentation](#documentation)
 
-In short: like Heroku or Vercel, but on your server and with everything
-included; like Coolify or Dokploy, with identity, observability, backups and
-disaster recovery built in. And built to be driven
-by an AI agent as well as by a person: its interface is a CLI an agent
-like Claude Code or Codex can use
-([ADR-0001](docs/decisions/0001-cli-first-interface.md)).
+## Getting started
 
-## How it works
+Allow about an hour for a first installation. The guides below use the
+[preview CLI](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.1).
+Read the [known limitations](docs/known-limitations.md) before choosing a workload.
 
-Urbex runs on a server you already have - a Proxmox node today - and
-installs the platform's services there: Forgejo for the repositories,
-Komodo for builds and deploys, Technitium for internal DNS, Keycloak for
-identity, Prometheus, Loki and Grafana for monitoring, and Cloudflare for
-public access. A project - web frontends deployed to Cloudflare Workers,
-mobile apps registered with Keycloak, services in Java, Python, Go or any
-Docker image - describes itself in `urbex.yaml`, and the `urbex` CLI
-creates and keeps what it needs in every environment.
+| Goal | Guide |
+| --- | --- |
+| Install Urbex on a Proxmox node | [CLI walkthrough](docs/getting-started/with-the-cli.md) |
+| Run a published image on the installed platform | [Jellyfin with a NAS](docs/cookbook.md#run-jellyfin-with-a-nas) · [Check for image updates](docs/cookbook.md#keep-applications-from-images-up-to-date) |
+| Build an application from source and promote a release | [Demo project](examples/demo/) · [Staging walkthrough](docs/getting-started/with-the-cli.md#5-staging) |
+| Follow the installation with an AI agent | [Claude Code plugin](docs/getting-started/with-claude-code.md) or [another agent with shell access](docs/getting-started/with-an-ai-agent.md) |
+| Update an existing installation | [Upgrade guide](docs/upgrading.md) |
 
-The CLI is the one interface. Claude Code with Urbex's plugin, another
-LLM agent with a shell, or you in a terminal run the same commands,
-and the CLI drives proven open-source tools on your node:
+For the platform and a first application in two environments, allow about
+**6 GiB of free memory and 30 GiB of free disk** on a Proxmox VE 9 node.
+Reserve ten LAN addresses for the platform and one per service per
+environment. The operator runs the CLI from a Linux or macOS workstation
+with Git and Docker or Podman. The installation guide covers the Proxmox API
+token, domain configuration and optional public access. [Prerequisites](docs/getting-started.md#prerequisites)
 
-```mermaid
-%%{init: {"flowchart": {"padding": 14, "nodeSpacing": 24, "rankSpacing": 40}}}%%
-flowchart TB
-    subgraph who["Who drives it: the same commands&nbsp;&nbsp;"]
-        direction LR
-        CC["Claude Code<br/>urbex plugin: setup,<br/>manifest and cli skills"]
-        LLM["Other LLM agents<br/>Codex, or any agent<br/>with a shell"]
-        You["You, in a terminal<br/>tokens set by you,<br/>never in a chat"]
-    end
+## Features
 
-    subgraph cli["urbex CLI&nbsp;&nbsp;"]
-        direction LR
-        Cmds["bootstrap · init · plan<br/>apply · release · promote<br/>status · doctor"]
-        Man["reads urbex.platform.yaml<br/>and the app's urbex.yaml"]
-        Op["runs in urbex-op:<br/>terraform · ansible<br/>sops · age"]
-    end
+| Capability | What Urbex provides |
+| --- | --- |
+| **Published images** | Resolve an image tag to a digest at deployment. Check for newer versions and choose when to apply them. |
+| **Builds and releases** | Build Go, Java and Python services from source or supply a Dockerfile. Deploy changes to staging, promote the tested images to production or roll back to an earlier release. |
+| **Isolation** | A Linux container (LXC) per service per environment by default. Services can share an LXC or run in a VM. |
+| **Networking** | Internal DNS for services, optional public endpoints through Cloudflare Tunnel and Cloudflare Access for administrative tools. Web frontends can deploy to Cloudflare Workers. |
+| **Identity and secrets** | A Keycloak realm per project environment. SOPS and age encrypt environment secrets in Git. The target guest decrypts them at deploy time. |
+| **Databases and storage** | Applications can declare a PostgreSQL dependency with a dedicated role, schema and credentials. Named volumes persist across deployments, and services can mount NAS shares. |
+| **Observability** | Inspect logs and resource metrics by project, service and environment. Send alerts to Telegram, Discord or a webhook. |
+| **Recovery** | Machine backups on Proxmox and off-node data backups with restic, enabled when you [configure a destination](docs/reference/platform-config.md#backups). |
 
-    subgraph tools["What it drives&nbsp;&nbsp;"]
-        direction LR
-        Prov["Provisioning<br/>Terraform · Ansible<br/>Proxmox API"]
-        Git["GitOps, builds<br/>Forgejo · Komodo"]
-        Sec["Secrets<br/>SOPS + age"]
-        Net["Network<br/>Technitium DNS<br/>Cloudflare Tunnel"]
-        Id["Identity<br/>Keycloak"]
-        Obs["Observability<br/>Prometheus · Loki<br/>Grafana"]
-    end
+## Architecture
 
-    subgraph pve["Your Proxmox node: unprivileged Debian LXCs with Docker&nbsp;&nbsp;"]
-        direction LR
-        Base["Platform services<br/>urbex bootstrap"]
-        Stg["Your project, staging<br/>follows main"]
-        Prd["Your project, production<br/>urbex promote"]
-    end
+The operator defines the shared platform in `urbex.platform.yaml` and runs
+`urbex bootstrap` once. Terraform provisions the guests on Proxmox and
+Ansible configures the shared services. Each project then uses
+`urbex apply <env>` to provision its own application environment.
 
-    who --> cli
-    cli --> tools
-    tools --> pve
+The [demo project](examples/demo/) builds two Go services from source.
+Its public web service calls an internal API. Deploying both services to staging and production creates four
+application LXCs on the same node. Each web service calls the API in its
+own environment. Both environments use the same platform services.
 
-    classDef inner font-size:13px
-    class CC,LLM,You,Cmds,Man,Op,Prov,Git,Sec,Net,Id,Obs,Base,Stg,Prd inner
-    style cli stroke:#d9541e,stroke-width:3px
+<a href="docs/images/platform-topology.png"><img src="docs/images/platform-topology.png" width="768" alt="Proxmox VE hosts shared platform services and separate web and API containers for staging and production. Cloudflare provides optional public access. The operator workstation runs the Urbex CLI, Terraform and Ansible."></a>
+
+### Overview
+
+The diagram follows the demo from a source commit through release and
+promotion. A service such as Jellyfin starts with an image from its upstream
+registry. Once deployed, services from either source send telemetry to the
+same monitoring stack.
+
+<a href="docs/images/delivery-cycle.svg"><img src="docs/images/delivery-cycle.svg" width="768" alt="Komodo builds on push. urbex release tags the staged commit and images. urbex promote selects the production version in GitOps. Komodo pulls the selected image from the Forgejo registry for deployment. Alloy forwards metrics and logs for inspection in Grafana."></a>
+
+- **Build and stage.** A push to `main` in the project's Forgejo repository triggers Komodo. Komodo publishes the service images to the Forgejo registry and writes their versions to a separate GitOps repository. That commit tells Komodo what to deploy to staging.
+- **Release and promote.** `urbex release` tags the commit running in staging and assigns the release version to its images. `urbex promote` records that version in the production directory of the GitOps repository. Komodo deploys the existing images with production's configuration, secrets and volumes.
+- **Observe.** Grafana Alloy on each LXC sends container logs to Loki and resource metrics to Prometheus. In Grafana, the developer can select the service and environment to investigate a change.
+
+## How Urbex works
+
+The platform supplies the shared infrastructure. A **project** describes one
+application in Git. Its `urbex.yaml` manifest names the services to run,
+where their images come from and which storage they use. An **environment**
+is a deployment of that project with its own configuration and data.
+
+When you apply the manifest to an environment, Urbex provisions a Linux
+container on Proxmox for each service by default and deploys the service
+there. A project can use production alone or declare a separate staging
+environment.
+
+### Example: Jellyfin
+
+Jellyfin is a media server. In this example, the project has one service and
+one environment, `prod`. The service runs a published image, keeps its
+configuration on a persistent volume and reads its media library from a NAS.
+
+```yaml
+apiVersion: urbex/v1
+project: media
+environments: [prod]
+services:
+  - name: jellyfin
+    image: docker.io/jellyfin/jellyfin
+    version: "10.10.7"
+    port: 8096
+    healthcheck: /health
+    resources: { cpu: 2, memory: 4Gi }
+    volumes:
+      - { name: config, path: /config, size: 5Gi }
+      - { share: media, path: /media, readOnly: true }
 ```
 
-Every component and how they connect: [architecture](docs/architecture.md).
+Applying this manifest starts Jellyfin in production with read-only access
+to the media library. The [Jellyfin recipe](docs/cookbook.md#run-jellyfin-with-a-nas)
+walks through connecting the NAS, deploying the service and playing a file.
 
-## What works today
+### Deploying with Claude Code
 
-The `urbex` CLI implements it: bootstrap
-sets up Forgejo and Komodo; projects are developed trunk-based, and every
-push to `main` is built by Komodo and deployed to staging; releases are
-tags, promoted to production; and each environment runs what its folder
-in the GitOps repo says - version, configuration, SOPS-encrypted
-secrets - deployed by Komodo on every change. With Cloudflare, public
-APIs go out through a Cloudflare Tunnel, web frontends are deployed to
-Cloudflare Workers, Keycloak is public, and Forgejo and Komodo sit behind
-Cloudflare Access; every service also gets an internal DNS name in
-Technitium, independently of Cloudflare. Without a Cloudflare account,
-`cloudflare.quickTunnel: true` exposes every public service on a
-`*.trycloudflare.com` hostname. Beyond services built from a repository:
+You can run Urbex commands yourself or ask Claude Code to run them for you.
+The Urbex plugin gives Claude a set of *skills*, instructions for tasks such
+as preparing a manifest, deploying a service and checking which version is
+running.
 
-- applications from published images, pinned to a digest and updated on
-  demand;
-- volumes (mount points of the LXC, in Proxmox's backups) and shares of
-  the node;
-- linked applications - a PostgreSQL that `provides` a database and
-  applications that `use` it - started in order, and brought back by a
-  reconciler after a failure or a reboot;
-- `urbex status --progress`, which follows `bootstrap` and `apply` phase
-  by phase, and `urbex users` for the test users of staging;
-- `urbex-op`, the CLI and its tools in a container, on Linux and on macOS
-  with docker or colima.
+The recording below starts with Urbex already installed and a different
+application, the [demo web service and its API](examples/demo/). The
+developer asks Claude to deploy the app to staging, where they can try it
+before it goes live. Claude then asks for confirmation before releasing
+that version to production. At the end, it shows which version is running
+in each environment and where to reach it.
 
-Validated on a real Proxmox VE 9.2 node and Cloudflare account - see
-[`docs/known-limitations.md`](docs/known-limitations.md) for what's
-still missing.
-See [`docs/status.md`](docs/status.md) for the full
-supported/not-supported breakdown and implementation priorities, and
-`docs/` more generally for architecture, decisions, and roadmap.
+![Claude Code deploys the demo to staging, asks before promoting it to production, and reports the running services.](docs/demo/claude.gif)
 
-## v1 — goal
-
-- Infrastructure target: an already-running **Proxmox** server.
-- Every project service runs in a dedicated **LXC** (Debian 13), as a
-  container Komodo builds from the project's Git repo and rolls out.
-- Platform services (created on-demand if missing):
-  - **Forgejo** — self-hosted Git server (app repos + GitOps repo).
-  - **Komodo** — build/update pipeline and LXC management.
-  - **Technitium DNS** — internal name resolution between services.
-  - **Keycloak** — identity provider (SSO for admin tools and OIDC for
-    apps).
-  - **Prometheus + Grafana + Loki** — metrics, logs, and observability.
-- All infrastructure is declared and versioned in a **GitOps repo**,
-  which also says, per environment, what each project runs: version,
-  configuration, secrets.
-- Main interface: a **CLI** (`urbex`), designed to be driven by an LLM in a
-  terminal, but also usable by a human.
-- The public domain is **configurable**, not hardcoded: Urbex must be
-  usable by anyone with their own Proxmox and their own domain.
-- Optional transactional email via a managed provider (**Brevo** in v1,
-  more planned) — no self-hosted mail server.
-
-## Future evolutions (v2+)
-
-- Cloud providers beyond Proxmox: Azure, GCP, AWS.
-- Git servers beyond Forgejo: GitHub, GitLab.
-- Secrets management: optional HashiCorp Vault support alongside SOPS+age.
-
-## Use Urbex from Claude Code
-
-This repository is also a [Claude Code](https://claude.com/claude-code)
-plugin. In Claude Code, run these two commands one at a time:
-
-```
-/plugin marketplace add urbforge/urbex
-```
-
-```
-/plugin install urbex@urbex
-```
-
-Then ask in plain words, or call its skills directly:
-
-| Skill | What it does |
-|---|---|
-| `/urbex:setup` | From an empty Proxmox node to your app in staging: the prerequisites, the Proxmox and Cloudflare tokens (you create and enter them yourself, never in the chat), the workspace, `urbex.platform.yaml`, `urbex bootstrap`. |
-| `/urbex:manifest` | Writes `urbex.yaml` from your app's code, changes it (a database, a volume, a public service, more memory) and validates it. |
-| `/urbex:cli` | Every `urbex` command, through `urbex-op` or natively: "deploy to staging", "release and promote", "set a secret", "roll back prod". It asks before touching production or deleting anything. |
-
-The skills follow this repository's documentation, which ships with the
-plugin; `urbex` itself is built from
-[`urbforge/urbex-cli`](https://github.com/urbforge/urbex-cli). The whole
-walkthrough:
-[Getting started with Claude Code](docs/getting-started/with-claude-code.md).
-
-## Try it early, tell us what's missing
-
-Urbex is free and open source, for everyone - it isn't a product we
-sell. What we need most now are the people it's for: if you run a
-homelab, try it on yours.
-
-**What to try**, on a Proxmox VE 9 node with about 6 GiB of free memory
-and 30 GiB of free disk (see the
-[prerequisites](docs/getting-started.md#prerequisites); a quick tunnel
-needs no Cloudflare account; the platform's resources will be
-trimmed once its base services are settled):
-
-1. Set up the platform: [Getting started](docs/getting-started.md), with
-   the CLI or with an AI agent such as Claude Code.
-2. Deploy an app of yours to staging, then promote it to production.
-3. Break something: a secret, a rollback, a reboot of the node.
-
-**How to tell us**: on [Urbex's Discord](https://discord.gg/hUGWTT6fQT).
-
-- **`#support`** - something doesn't work: open a post, one per problem,
-  with what you deployed, where it stopped, what you expected, the
-  output of the command that failed, and `urbex version` (or
-  `urbex-op 'urbex version'`).
-- **`#feedback`** - ideas, what's missing, docs that confused you. If you
-  help people take their apps to production and see what's missing,
-  tell us too: it shapes the roadmap.
-- **Early builds** - react 🧪 to the last message in `#welcome` to try
-  new builds before they're released.
-
-A bot answers first in the forums, from the docs of the latest release;
-Teg and Stefano, the maintainers, follow every thread, and what becomes
-work turns into an issue here, linked from your post.
-
-You can also open an [issue](https://github.com/urbforge/urbex/issues)
-directly, with the same details; a problem with the CLI itself can go to
-[urbex-cli's issues](https://github.com/urbforge/urbex-cli/issues).
-
-## Repositories
-
-- [`urbforge/urbex`](https://github.com/urbforge/urbex) (this repo) —
-  architecture, ADRs, manifest spec/schema, roadmap.
-- [`urbforge/urbex-cli`](https://github.com/urbforge/urbex-cli) — the
-  `urbex` CLI implementation (Go), and `urbex-op`, the CLI in a container.
-  See [ADR-0016](docs/decisions/0016-cli-repo-split.md).
+To try this on your node, follow the [Claude Code guide](docs/getting-started/with-claude-code.md).
+It starts with installing the plugin and explains how Claude helps you set
+up the platform before your first deployment.
 
 ## Documentation
 
-Start here:
+| To | Read |
+| --- | --- |
+| Write `urbex.yaml` | [Manifest reference](docs/reference/manifest.md) and its [JSON Schema](schemas/urbex.schema.json) |
+| Configure the platform, Cloudflare, alerts or backups | [Platform configuration](docs/reference/platform-config.md) |
+| Create tokens and keys | [Credentials](docs/reference/credentials.md) |
+| Operate an application | [Update published images](docs/cookbook.md#keep-applications-from-images-up-to-date), [promote a release](docs/cookbook.md#release-and-promote-to-production) or [restore application data](docs/cookbook.md#back-up-and-restore-an-applications-data) |
+| Follow bootstrap and environment provisioning phase by phase | [Startup reference](docs/reference/startup.md) |
+| Look up a command or flag | [CLI reference](docs/reference/cli.md) |
+| Understand what Urbex creates and where it keeps state | [Platform resources](docs/reference/platform-resources.md) and [GitOps repository](docs/reference/gitops-repo.md) |
+| Understand the design | [Architecture](docs/architecture.md) and [decision records](docs/decisions/) |
+| Check what works today and what comes next | [Status](docs/status.md), [known limitations](docs/known-limitations.md) and [roadmap](docs/roadmap.md) |
 
-- [**Getting started**](docs/getting-started.md) — how Urbex works and
-  the prerequisites, then one guide per way of setting up: the
-  [CLI](docs/getting-started/with-the-cli.md), [any AI
-  agent](docs/getting-started/with-an-ai-agent.md) or [Claude
-  Code](docs/getting-started/with-claude-code.md).
-- [**Upgrading**](docs/upgrading.md) — moving to a new release; what
-  changed in each: [`CHANGELOG.md`](CHANGELOG.md) (docs and plugin) and
-  urbex-cli's [`CHANGELOG.md`](https://github.com/urbforge/urbex-cli/blob/main/CHANGELOG.md).
-- [**Cookbook**](docs/cookbook.md) — recipes: releasing, rolling back,
-  pinning staging, secrets, adding services, troubleshooting, driving
-  Urbex from an LLM agent (the Claude Code plugin included).
+## Help and feedback
 
-Reference ([index](docs/reference/)):
-
-- [CLI](docs/reference/cli.md) — every command and flag.
-- [Manifest](docs/reference/manifest.md) — `urbex.yaml`, field by field;
-  formal schema in [`schemas/urbex.schema.json`](schemas/urbex.schema.json).
-- [Platform config](docs/reference/platform-config.md) —
-  `urbex.platform.yaml`.
-- [GitOps repo](docs/reference/gitops-repo.md) — layout, version,
-  configuration and secrets files, how a commit is deployed.
-- [Credentials](docs/reference/credentials.md) — every credential and how
-  to get it.
-- [Platform resources](docs/reference/platform-resources.md) — what Urbex
-  creates on Proxmox, Forgejo, and Komodo.
-
-Design and planning:
-
-- [`docs/architecture.md`](docs/architecture.md) — components and flows.
-- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records.
-- [`docs/status.md`](docs/status.md) — what's supported today vs. not
-  yet, and priorities.
-- [`docs/known-limitations.md`](docs/known-limitations.md) — every known
-  limitation, with what to do meanwhile.
-- [`docs/roadmap.md`](docs/roadmap.md) — v1 vs v2+ scope.
+Ask questions and share ideas on [Discord](https://discord.gg/hUGWTT6fQT).
+Report problems in the [issue tracker](https://github.com/urbforge/urbex/issues),
+or in [urbex-cli's](https://github.com/urbforge/urbex-cli/issues) when they
+concern the CLI itself. Include the command that failed, its output and the
+result of `urbex version`.
 
 ## License
 
-Urbex is licensed under the [Apache License 2.0](LICENSE), and so is
-[urbex-cli](https://github.com/urbforge/urbex-cli).
+Urbex is licensed under [Apache 2.0](LICENSE).
