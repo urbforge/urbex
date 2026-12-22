@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="650" viewBox="0 0 1280 650" role="img" aria-labelledby="title desc">
+  <title id="title">From commit to production</title>
+  <desc id="desc">Komodo builds on push, publishes to Forgejo and records the staging version in GitOps. urbex release tags the staged commit and its existing images. urbex promote selects the release for production in GitOps. Komodo deploy pulls the selected image from the Forgejo registry. Alloy collects telemetry in both environments for the developer to inspect in Grafana.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 8 4 0 8Z" fill="#50565a"/></marker>
+    <style>
+      text { font-family: Helvetica, Arial, sans-serif; fill: #232629; text-anchor: middle }
+      .heading { font-size: 24px; font-weight: 600 }
+      .node { fill: white; stroke: #afb3b5; stroke-width: 1.5 }
+      .engine { fill: #fff3e8; stroke: #df700e }
+      .label { font-size: 21px; font-weight: 600 }
+      .detail { font-size: 17px }
+      .wire { fill: none; stroke: #50565a; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1280" height="650" fill="white"/>
+  <g stroke="#e47719" stroke-width="3"><path d="M32 80H367 M392 80H837 M862 80H1248"/></g>
+  <g class="heading"><text x="200" y="58">Source and build</text><text x="615" y="58">GitOps and deployment</text><text x="1055" y="58">Observability</text></g>
+  <g class="wire">
+    <path d="M200 160v30"/><path d="M200 252v52"/><path d="M200 370v64"/>
+    <path d="M297 134h165"/><path d="M615 163v28"/>
+    <path d="M335 467h55v-45h99"/>
+    <path d="M335 338h109"/><path d="M615 251v41"/>
+    <path d="M615 365v27"/><path d="M615 451v18H510v21"/><path d="M615 469h105v21"/>
+    <path d="M510 544v20H853V337h54"/><path d="M720 544v20"/>
+    <path d="M1055 309v-28h-98v-35"/><path d="M1055 281h104v-35"/>
+    <path d="M957 184v-22h98v-11"/><path d="M1159 184v-22h-104"/>
+    <path d="M1202 126h34v475H43V134h59" stroke-dasharray="7 6"/>
+  </g>
+  <g class="node">
+    <rect x="103" y="110" width="194" height="50" rx="6"/>
+    <rect x="67" y="191" width="266" height="61" rx="6"/>
+    <rect class="engine" x="65" y="305" width="270" height="65" rx="6"/>
+    <rect x="65" y="435" width="270" height="66" rx="6"/>
+    <rect x="463" y="101" width="304" height="62" rx="6"/>
+    <rect x="508" y="192" width="214" height="59" rx="6"/>
+    <rect x="445" y="293" width="340" height="72" rx="6"/>
+    <rect class="engine" x="490" y="393" width="250" height="58" rx="6"/>
+    <rect x="438" y="491" width="144" height="53" rx="6"/><rect x="645" y="491" width="150" height="53" rx="6"/>
+    <rect x="908" y="310" width="294" height="56" rx="6"/>
+    <rect x="874" y="185" width="166" height="61" rx="6"/><rect x="1088" y="185" width="142" height="61" rx="6"/>
+    <rect x="908" y="100" width="294" height="51" rx="6"/>
+  </g>
+  <g class="label">
+    <text x="200" y="142">Developer</text><text x="200" y="218">Forgejo</text>
+    <text x="200" y="345">Komodo Build</text><text x="200" y="475">Forgejo Registry</text>
+    <text x="615" y="127">urbex release</text>
+    <text x="615" y="229">urbex promote</text><text x="615" y="323">GitOps repository</text>
+    <text x="615" y="430">Komodo deploy</text><text x="510" y="524">Staging</text><text x="720" y="524">Production</text>
+    <text x="1055" y="345">Grafana Alloy</text><text x="957" y="212">Prometheus</text>
+    <text x="1159" y="212">Loki</text><text x="1055" y="133">Grafana</text>
+  </g>
+  <g class="detail">
+    <text x="200" y="240">Source repository</text><text x="257" y="283">push to main</text>
+    <text x="615" y="151">Tag staged commit and images</text>
+    <text x="435" y="412">pull image</text>
+    <text x="262" y="410">push image</text><text x="390" y="328">set staging</text>
+    <text x="660" y="278">set prod</text><text x="615" y="348">Desired version per environment</text>
+    <text x="957" y="234">metrics</text><text x="1159" y="234">logs</text>
+    <text x="615" y="632">Developer investigates logs and metrics</text>
+  </g>
+</svg>
