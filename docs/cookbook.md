@@ -50,7 +50,9 @@ copy of the GitOps repo.
 - [Mount a NAS share](#mount-a-nas-share)
 - [Give an application a device of the node](#give-an-application-a-device-of-the-node)
 - [Link a database to the applications that use it](#link-a-database-to-the-applications-that-use-it)
+- [Upgrade PostgreSQL to a new major version](#upgrade-postgresql-to-a-new-major-version)
 - [Run a home lab app from its image](#run-a-home-lab-app-from-its-image)
+- [Run Jellyfin with a NAS](#run-jellyfin-with-a-nas)
 - [Run a stack of linked apps: Paperless-ngx with PostgreSQL and Redis](#run-a-stack-of-linked-apps-paperless-ngx-with-postgresql-and-redis)
 - [Run a distributed stack: the *arr stack with Jellyfin and a NAS](#run-a-distributed-stack-the-arr-stack-with-jellyfin-and-a-nas)
 - [Several projects on one platform](#several-projects-on-one-platform)
@@ -1195,6 +1197,54 @@ newer, `urbex deploy prod --app vaultwarden --version <tag>` runs it
 Secrets such as an admin token go in with `urbex secret`
 ([add a secret](#add-rotate-or-remove-a-secret)), never in `env`.
 
+## Run Jellyfin with a NAS
+
+Run one Jellyfin server on the LAN. Jellyfin keeps its settings and library
+index in a persistent volume at `/config` and reads media from the NAS at
+`/media`. This recipe awaits verification on a physical Proxmox node.
+
+1. On an [installed Urbex platform](getting-started/with-the-cli.md),
+   [mount the NAS share](#mount-a-nas-share) on the node and declare it as
+   `media` in `urbex.platform.yaml`. Choose a folder with a media file
+   Jellyfin can read.
+2. Save this manifest as `urbex.yaml` in `~/urbex-work/projects/media` on your
+   workstation and commit it to Git.
+
+```yaml
+apiVersion: urbex/v1
+project: media
+environments: [prod]
+services:
+  - name: jellyfin
+    image: docker.io/jellyfin/jellyfin
+    version: "10.10.7"
+    port: 8096
+    healthcheck: /health
+    resources: { cpu: 2, memory: 4Gi }
+    volumes:
+      - { name: config, path: /config, size: 5Gi }
+      - { share: media, path: /media, readOnly: true }
+```
+
+3. Apply the manifest from your workstation with the operator wrapper.
+
+   ```sh
+   urbex-op 'cd /work/projects/media && urbex apply prod'
+   ```
+
+   On first use, Urbex prints a `pct set` command for this container. Run
+   that command as root on the Proxmox node to attach the share read-only,
+   then repeat the apply command on your workstation.
+4. Look up Jellyfin’s LAN address.
+
+   ```sh
+   urbex-op 'cd /work/projects/media && urbex status prod'
+   ```
+
+   Open the address on port 8096, complete Jellyfin’s setup and add a library
+   with `/media` as its folder. Scan the library and play a file to verify
+   the server can read the NAS.
+
 ## Run a stack of linked apps: Paperless-ngx with PostgreSQL and Redis
 
 Apps that work together are **one stack**: the applications of one
@@ -1354,9 +1404,10 @@ services:
   (1000 by default). With the NAS squashing every user to 100000, as the
   share recipe sets it, they all write as that user; files they create
   are readable by the others.
-- **Hardware transcoding** (a GPU passed to Jellyfin) isn't supported yet:
-  Jellyfin transcodes on the CPU, so give it the cores
-  ([known limitations](known-limitations.md#projects-and-deploys)).
+- **Hardware transcoding**: as written, Jellyfin transcodes on the CPU, so
+  give it the cores. To use the node's GPU, add
+  `devices: [/dev/dri/renderD128]` and pass it to the LXC
+  ([give an application a device](#give-an-application-a-device-of-the-node)).
 - These apps stay on the LAN and the VPN; put one on the internet with
   `public: true` only if its own login is enough.
 
@@ -1907,8 +1958,9 @@ If you don't, find out first: that is what the check is for.
 
 Symptom: `bootstrap` or `apply` fails in Ansible with `Failed to update
 apt cache`, while the LXCs can ping the internet. The LXCs resolve
-through Technitium, then `proxmox.network.dnsServers` - the gateway when
-unset - and Technitium forwards to the same servers: if the gateway
+through Technitium only, which forwards public names to
+`dns.forwarders` - by default `proxmox.network.dnsServers`, or the
+gateway when unset: if the gateway
 doesn't answer DNS, or the servers listed aren't reachable from the LXCs
 (Tailscale's MagicDNS, `100.100.100.100`, say), nothing resolves.
 Give them a resolver on the LAN in `urbex.platform.yaml`:
