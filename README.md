@@ -27,7 +27,7 @@ Developers and coding agents can use the same release process through the CLI.
 ## Getting started
 
 Allow about an hour for a first installation. The guides below use the
-[preview CLI](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.1).
+[preview CLI](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.2).
 Read the [known limitations](docs/known-limitations.md) before choosing a workload.
 
 | Goal | Guide |
