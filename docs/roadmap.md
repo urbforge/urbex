@@ -63,7 +63,15 @@ You can leave Urbex running on a home node:
 
 - alerts when a scheduled job doesn't run or fails, and when an
   application restarts;
-- lighter base services, with sizes you can set, for low-power hardware;
+- the services' own metrics in Grafana, and old logs deleted on their own;
+- lighter base services, with sizes you can set, for low-power hardware -
+  first the memory of Komodo's LXC, which builds the images;
+- changes to a service's `env` in `urbex.yaml` reach it at the next
+  `apply`;
+- one time zone for the whole platform, asked at setup;
+- `urbex validate` checks `urbex.yaml` in a project's CI, without
+  credentials;
+- a healthcheck on a TCP port, for services with no open HTTP path;
 - a copy of the platform's configuration in a git repository or a cloud
   drive;
 - a secret can be set before an environment's first `apply`;
@@ -191,7 +199,7 @@ now 2.0. What they brought shipped in 0.1 to 0.3:
   ([ADR-0024](decisions/0024-keycloak-realm-per-environment.md)).
 - **Every service's logs and every LXC's resource metrics** in Grafana
   ([ADR-0023](decisions/0023-service-logs-to-loki.md)). The services' own
-  metrics and Loki's retention are still to come, in E4.
+  metrics and Loki's retention come in [0.4](#04--solid-on-a-homelab).
 - **Internal DNS registration in Technitium**, independent of Cloudflare
   ([ADR-0026](decisions/0026-technitium-internal-dns-records.md)).
 - **Backups and restore**: whole machines on Proxmox and the data off the
