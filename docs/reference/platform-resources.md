@@ -134,7 +134,7 @@ or not.
 
 It reads Forgejo's address and token from the `URBEX_*` variables.
 `urbex release` and `urbex apply` also run it directly. Its source is
-`platform/komodo/release.ts` in `urbex-cli`.
+`platform/komodo/release.ts` in `urbex-cli`, with `release_logic.ts`.
 
 ### `urbex-reconcile` (Action)
 
@@ -180,6 +180,23 @@ only (no `latest`, no auto-incremented version), build arg
 `SERVICE=<service>`. For the `go`, `java` and `python` runtimes a pre-build
 step writes Urbex's Dockerfile next to the sources; for `docker`, the
 build uses the project's. See [runtimes](manifest.md#runtimes).
+
+#### Builds' memory
+
+The steps of every build (`RUN` in the Dockerfile) share one memory
+limit: the memory of Komodo's LXC less 768 MiB, kept for Komodo and
+what runs next to it. With the LXC's default 2 GiB, the builds have
+**1280 MiB**, and no swap. A build that needs more fails, and Komodo
+keeps answering. If several services of a project build at the same time
+and one runs out of memory, `urbex-release` builds it once more, alone.
+
+The limit is the `MemoryMax` of the systemd slice `urbexbuild.slice` on
+`urbex-komodo`, which the service `urbex-build-limit` sets when the LXC
+starts and at each `urbex bootstrap`. `urbex-release` passes the slice to
+Docker (`--cgroup-parent`) for each build it starts.
+
+What to do when it isn't enough:
+[a build ran out of memory](../cookbook.md#a-build-ran-out-of-memory).
 
 ### Stacks
 
