@@ -255,13 +255,13 @@ sequenceDiagram
     Repo->>K: webhook: urbex-release
     K->>Reg: build acme-app-api:8d41b07
     K->>G: staging version.env: VERSION=8d41b07
-    G->>K: webhook: urbex-gitops
+    G->>K: webhook: urbex-deploy
     K->>S: deploy 8d41b07
     Dev->>Repo: urbex release (tag v1.4.0 on 8d41b07)
     Repo->>K: webhook: urbex-release
     K->>Reg: tag 8d41b07 as 1.4.0 (no build)
     Dev->>G: urbex promote (prod version.env: VERSION=1.4.0)
-    G->>K: webhook: urbex-gitops
+    G->>K: webhook: urbex-deploy
     K->>P: deploy 1.4.0
 ```
 

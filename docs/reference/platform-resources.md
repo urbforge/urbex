@@ -63,7 +63,7 @@ their data is in Docker volumes on the LXC.
 | API token | `urbex-cli` (of `urbex-admin`) | `urbex bootstrap` | `urbex teardown` |
 | Organization | `<org>` | `urbex bootstrap` | `urbex teardown` |
 | GitOps repo | `<org>/gitops` | `urbex bootstrap` | `urbex teardown` |
-| GitOps webhook | on `<org>/gitops`, branch `main` → the `urbex-gitops` Procedure | `urbex bootstrap` | `urbex teardown` |
+| GitOps webhook | on `<org>/gitops`, branch `main` → the `urbex-deploy` Action | `urbex bootstrap` | `urbex teardown` |
 | Project repo | `<org>/<project>` | `urbex apply` (if missing) | by hand, or with Forgejo by `urbex teardown` |
 | Project webhook | on `<org>/<project>`, every push → the `urbex-release` Action | `urbex apply` | `urbex destroy` of the last environment |
 | Release tags | `vX.Y.Z` on `<org>/<project>` | `urbex release`, or you | - |
@@ -91,6 +91,7 @@ them up in Forgejo under the organization's *Packages* when they pile up.
 | Tags | `platform`, `app`, each project's name, `staging`, `prod` | `urbex bootstrap`, `urbex apply` | - |
 | Action | `urbex-release` | `urbex bootstrap` | `urbex teardown` |
 | Action | `urbex-reconcile`, every minute | `urbex bootstrap` | `urbex teardown` |
+| Action | `urbex-deploy`, on every push to the GitOps repo and every 15 minutes | `urbex bootstrap` | `urbex teardown` |
 | Procedure | `urbex-gitops` | `urbex bootstrap` | `urbex teardown` |
 | Builds | `<project>-<service>` | `urbex apply` | `urbex destroy` of the last environment |
 | Servers | `<project>-<service>-<env>` | the LXC's agent, with the onboarding key, during `urbex apply` | `urbex destroy <env>` |
@@ -104,7 +105,7 @@ lists filter the same way:
 
 | Resources | Tags |
 |---|---|
-| The base services' Servers, the builder, `urbex-release`, `urbex-reconcile`, `urbex-gitops` | `platform` |
+| The base services' Servers, the builder, `urbex-release`, `urbex-reconcile`, `urbex-deploy`, `urbex-gitops` | `platform` |
 | A project's Builds | `app`, `<project>` |
 | A project environment's Servers and Stacks (web frontend included) | `app`, `<project>`, `<env>` |
 
@@ -119,7 +120,7 @@ to:
 - **`main`** - runs the project's Builds at the pushed commit (images
   tagged with its short hash), then sets `VERSION` to that hash in every
   `version.env` of the project with `TRACK=main`, in one commit to the
-  GitOps repo, and runs `urbex-gitops`.
+  GitOps repo, and runs `urbex-deploy`.
 - **a `vX.Y.Z` tag** - for each service, copies the image of the tagged
   commit to the tag `X.Y.Z` in the registry; if `main` never built that
   commit, builds it first.
@@ -166,11 +167,30 @@ Komodo runs it as its system user `Action`, an admin; see
 Its sources are `platform/komodo/reconcile.ts` and
 `reconcile_logic.ts` in `urbex-cli`.
 
+### `urbex-deploy` (Action)
+
+A TypeScript script that runs `urbex-gitops`, one run at a time. It runs
+on every push to the GitOps repo's `main` (webhook), every 15 minutes
+(schedule `0 */15 * * * *`), which catches anything a webhook missed, and
+when `urbex` or `urbex-release` ask for a deploy.
+
+- A run waits until `urbex-gitops` is idle and has been for 6 seconds:
+  Komodo keeps a repo it has read for a few seconds, and would miss a
+  commit pushed meanwhile.
+- A run that finds a later one leaves the deploy to it: that run deploys
+  the repo as it is then, with every commit before it. The variable
+  `URBEX_DEPLOY_LATEST` says which run is the last.
+- `urbex apply` and `urbex bootstrap` turn its webhook and schedule off
+  while they deploy.
+
+Its sources are `platform/komodo/deploy.ts` and `deploy_logic.ts` in
+`urbex-cli`.
+
 ### `urbex-gitops` (Procedure)
 
-One stage: *deploy if changed* on every Stack. Runs on every push to the
-GitOps repo's `main` (webhook) and every 15 minutes (schedule
-`0 */15 * * * *`).
+One stage: *deploy if changed* on every Stack. Only `urbex-deploy` runs
+it: its own webhook and schedule are off, because Komodo fails a run of a
+Procedure that is already running (*Resource is busy*).
 
 ### Builds
 

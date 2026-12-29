@@ -361,10 +361,6 @@ Komodo redeploys the service with it. `urbex.yaml`'s `env` block only
 provides the first version of this file, when the environment is created;
 editing it later changes nothing.
 
-> ⚠️ Komodo can miss a push that lands within a few seconds of another
-> one (it caches the repo briefly). It catches up within 15 minutes; see
-> [A push didn't deploy](#a-push-didnt-deploy) to do it right away.
-
 ## Add, rotate, or remove a secret
 
 ```sh
@@ -1640,17 +1636,17 @@ GitOps repo `/work/gitops`). Details in `tools/operator/README.md`.
 
 ## A push didn't deploy
 
-Komodo deploys on the GitOps repo's webhook - but it caches a repo for a
-few seconds after reading it, so a push that lands right after another
-can go unnoticed until the scheduled run, at most 15 minutes later. To
-deploy now, run the `urbex-gitops` Procedure in Komodo's UI, or:
+Komodo deploys on the GitOps repo's webhook, one deploy at a time:
+pushes made close together are deployed by one run, or by one after the
+other, and the last commit ends up running. First look at Komodo →
+Actions → `urbex-deploy`: a run in progress may be waiting for a deploy
+to end. A push whose webhook got lost is deployed by the scheduled run,
+at most 15 minutes later. To deploy now, run the `urbex-deploy` Action in
+Komodo's UI, or:
 
 ```sh
 urbex deploy staging --follow-main      # or: urbex deploy <env> --version <its version>
 ```
-
-The `urbex` commands themselves account for this; it only concerns pushes
-made by hand.
 
 ## Pull from Docker Hub through a cache
 

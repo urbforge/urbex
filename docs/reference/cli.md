@@ -122,7 +122,7 @@ fails for no clear reason.
     a layer is older than 36 hours (or it has none, 36 hours after the
     layer started backing it up); see [the backups
     alert](../cookbook.md#the-backups-alert).
-- **gitops**, with Komodo's keys: whether the `urbex-gitops` Procedure,
+- **gitops**, with Komodo's keys: whether the `urbex-deploy` Action,
   which deploys the pushes to the GitOps repo, runs on its webhook and
   its schedule. `urbex apply` and `urbex bootstrap` pause it while they
   deploy their own Stacks, and turn it back on when they end, also on an
@@ -295,12 +295,12 @@ the base services are updated. Its phases, what runs at the same time
 and how long each takes are drawn in [startup sequence](startup.md);
 `urbex status --progress` follows them live.
 
-On an existing platform, bootstrap pauses the `urbex-gitops` Procedure,
+On an existing platform, bootstrap pauses the `urbex-deploy` Action,
 which deploys the GitOps repo's pushes, before it touches the LXCs, as
 `urbex apply` does: it first waits for a run already in progress (up to
 20 minutes), and at the end - also on an error or Ctrl-C - turns the
-Procedure back on and runs it once. On a new platform it creates the
-Procedure paused. If Komodo doesn't answer when bootstrap starts, it
+Action back on and runs it once. On a new platform it creates the
+Action paused. If Komodo doesn't answer when bootstrap starts, it
 warns and goes on.
 
 1. If `<dir>/urbex.platform.yaml` doesn't exist, writes a starter one and
@@ -339,8 +339,8 @@ warns and goes on.
    old one - see [ADR-0027](../decisions/0027-service-conventions.md).
 7. Platform setup: a Forgejo token, the org and its `gitops` repo; a Komodo
    API key, the onboarding key, Komodo's Forgejo git and registry accounts,
-   the `URBEX_*` Komodo variables, the `urbex-release` Action, the
-   `urbex-gitops` Procedure; `.sops.yaml`; commits and pushes the GitOps
+   the `URBEX_*` Komodo variables, the `urbex-release` and
+   `urbex-deploy` Actions, the `urbex-gitops` Procedure; `.sops.yaml`; commits and pushes the GitOps
    repo, and adds its webhook. Tokens and keys already in the credentials
    file are reused, not rotated.
    Then connects the other base LXCs to Komodo and has Komodo adopt
@@ -510,7 +510,7 @@ usual times: [startup sequence](startup.md#urbex-apply-env);
    folder in the GitOps repo - and the web frontend's, if the manifest
    has one - declares their Komodo Stacks, commits and pushes. `apply`
    then deploys the Stacks itself, in order, so it pauses the
-   `urbex-gitops` Procedure, which deploys the GitOps repo's pushes,
+   `urbex-deploy` Action, which deploys the GitOps repo's pushes,
    until it ends: each Stack is deployed once. Each
    application from a published image that has no version in this
    environment yet is pinned in the same commit: its tag is resolved to
