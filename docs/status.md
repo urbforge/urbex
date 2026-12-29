@@ -76,10 +76,10 @@ Proxmox VE 9.2 node, see [What has been validated](#what-has-been-validated).
 | Service metrics, alerting | LXC resource metrics are collected, but not the services' own metrics (`observability.metrics` is ignored); no alerts beyond the reconciler's, Technitium's and the LXCs' disk and memory (the Proxmox node's memory and storages with the optional monitoring token; not a VM's); Loki has no retention | [0023](decisions/0023-service-logs-to-loki.md) |
 | Mobile frontend deploy | `frontend.type: mobile` (Firebase) is validated, not deployed | - |
 | Fleet-wide status | `urbex status` is scoped to one project+environment at a time; Komodo's UI is the cross-project view | - |
-| Per-project Proxmox isolation | New projects should get their own resource pool, a group for their users with minimal permissions, and dedicated technical users; today every LXC goes in the platform-wide `proxmox.pool`, managed with the operator's token | [roadmap](roadmap.md) |
+| Per-project Proxmox isolation | New projects should get their own resource pool, a group for their users with minimal permissions, and dedicated technical users; today every LXC goes in the platform-wide `proxmox.pool`, managed with the operator's token | [roadmap, 0.6](roadmap.md#06--security-and-email) |
 | Cross-machine concurrency guard | Two machines applying against copies of the same GitOps repo can silently conflict | [0013](decisions/0013-terraform-state-in-gitops-repo.md) |
 | Cloud providers beyond Proxmox (Azure, GCP, AWS) | Not started - v2+ by design | [roadmap](roadmap.md) |
-| Git servers beyond Forgejo (GitHub, GitLab) | Not started - v2+ by design | [roadmap](roadmap.md) |
+| Git servers beyond Forgejo (GitHub, GitLab) | Not started. GitHub, as an alternative to Forgejo, starts with an ADR ([urbex#153](https://github.com/urbforge/urbex/issues/153)); GitLab is v2+ by design | [roadmap](roadmap.md) |
 | Vault secrets backend | Not started - v2+ by design | [0011](decisions/0011-secrets-sops-age.md) |
 
 ## What has been validated
@@ -308,8 +308,7 @@ Roughly in the order that makes each subsequent item worth doing.
 
 ### P4 - v2+ scope (deliberately deferred)
 
-14. Cloud providers beyond Proxmox, Git servers beyond Forgejo (and
-    ghcr.io as registry), CI/CD beyond Komodo (GitHub Actions, ArgoCD),
+14. Cloud providers beyond Proxmox, GitLab as Git server, CI/CD beyond Komodo (GitHub Actions, ArgoCD),
     Kubernetes as orchestrator, Vault -
     already scoped for later in [`roadmap.md`](roadmap.md); no urgency
     while v1 itself is incomplete.
