@@ -193,7 +193,8 @@ and one runs out of memory, `urbex-release` builds it once more, alone.
 The limit is the `MemoryMax` of the systemd slice `urbexbuild.slice` on
 `urbex-komodo`, which the service `urbex-build-limit` sets when the LXC
 starts and at each `urbex bootstrap`. `urbex-release` passes the slice to
-Docker (`--cgroup-parent`) for each build it starts.
+Docker (`--cgroup-parent`) for each build it starts; other extra
+arguments set by hand on a Build in Komodo stay.
 
 What to do when it isn't enough:
 [a build ran out of memory](../cookbook.md#a-build-ran-out-of-memory).
