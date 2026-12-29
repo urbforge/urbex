@@ -56,7 +56,7 @@ another repo on the same Forgejo, not GitHub):
 With the sync only on a schedule, every minute, two pushes reached the
 webhook after 51 and 118 seconds.
 
-The last row is the problem of
+The last row of the table is the problem of
 [urbforge/urbex-cli#222](https://github.com/urbforge/urbex-cli/issues/222).
 
 ## Decision
