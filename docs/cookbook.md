@@ -386,6 +386,13 @@ encrypted with SOPS for the platform's age key into
 the service is redeployed with the new value in its environment. Needs
 `sops` and `URBEX_AGE_KEY`.
 
+The service gets the value exactly as it is, `$`, `#` and quotes
+included. A file with several lines works too:
+
+```sh
+urbex secret set prod api TLS_KEY < tls.key
+```
+
 Secrets are per environment: setting one in staging doesn't set it in
 prod.
 
@@ -400,6 +407,10 @@ cd $URBEX_GITOPS_REPO && git pull
 sops environments/prod/acme-app/api/secrets.sops.env    # opens the decrypted file in $EDITOR
 git commit -am "acme-app prod: rotate DB_PASSWORD" && git push
 ```
+
+Write each secret as `KEY=value`, with no spaces around `KEY` and no
+quotes: the service would get the quotes too. For a value with several
+lines use `urbex secret set`.
 
 A service with no secrets has a placeholder file (a comment, not
 encrypted); `urbex secret set` replaces it. Don't delete the file - the

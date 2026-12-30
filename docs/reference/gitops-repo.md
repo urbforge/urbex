@@ -144,9 +144,31 @@ with a line saying that it may be one you had deleted.
 > ⚠️ That first `apply` brings every change made to `env` since the
 > environment was created, all together. Run `urbex plan <env>` before it.
 
-Values are taken literally, docker
-compose `env_file` style: no quotes needed, no variable expansion. No
-secrets here - the file is plain text in Git.
+A value set in `urbex.yaml` reaches the service exactly as it is there:
+Urbex puts it in double quotes here, with `\` before what needs it, when
+Docker Compose would change it.
+
+A value you write here is read by Compose, by its rules for an
+`env_file`:
+
+| Written here | The service gets |
+|---|---|
+| `pa$sword` | `pa`: `$NAME` and `${NAME}` are expanded, and `$$` becomes `$` |
+| `a #b` | `a`: a space and `#` start a comment |
+| `"a b"` or `'a b'` | `a b`: the quotes around the value go |
+| `"pa$sword"` | `pa`: double quotes don't stop the expansion |
+| `'pa$sword #1'` | `pa$sword #1` |
+
+So put a value with `$` or ` #` in single quotes. `urbex plan` and
+`urbex apply` name the ones written here that Compose expands or cuts.
+
+> Before 0.4 the values of `urbex.yaml` and the secrets went through the
+> same rules. The first `urbex apply` of an environment corrects them and
+> restarts only the services that get a different value. `urbex plan
+> <env>` names them beforehand, never their values. One written with
+> quotes, `$$` or `\$` to work around the rules must be set again without.
+
+No secrets here - the file is plain text in Git.
 
 ### `urbex.applied.env`
 
@@ -168,6 +190,11 @@ sops_lastmodified=2026-10-01T10:00:00Z
 sops_mac=ENC[AES256_GCM,data:...,type:str]
 sops_version=3.10.2
 ```
+
+Each secret reaches the service exactly as it is, on one line: no
+quotes needed, nothing is expanded. `urbex secret set` also takes a value
+with several lines, such as a private key, and writes it as
+`KEY=urbex-quoted:"line 1\nline 2"`; the service gets the lines.
 
 Manage it with `urbex secret` or `sops` (see the
 [cookbook](../cookbook.md#edit-secrets-with-sops-directly)). Without
@@ -239,6 +266,9 @@ services:
       - config.env
       - path: ${URBEX_SECRETS_FILE:-secrets.env}
         required: false
+        format: raw
+      - path: ${URBEX_SECRETS_LINES_FILE:-secrets.lines.env}
+        required: false
     environment:
       PORT: "8080"
     ports:
@@ -251,7 +281,9 @@ services:
 ```
 
 `VERSION` comes from `version.env`; the image is
-`<gitea>/<org>/<project>-<service>`.
+`<gitea>/<org>/<project>-<service>`. The secrets with several lines are in
+a file of their own, because Compose's raw format takes one line per
+value.
 
 For an application from a published image, the image is the one it
 declares, and `VERSION` carries the tag and the digest, so that Docker
@@ -265,6 +297,9 @@ services:
     env_file:
       - config.env
       - path: ${URBEX_SECRETS_FILE:-secrets.env}
+        required: false
+        format: raw
+      - path: ${URBEX_SECRETS_LINES_FILE:-secrets.lines.env}
         required: false
     ports:
       - "80:80"
@@ -290,8 +325,14 @@ services:
       - config.env
       - path: ${URBEX_SECRETS_FILE:-secrets.env}
         required: false
+        format: raw
+      - path: ${URBEX_SECRETS_LINES_FILE:-secrets.lines.env}
+        required: false
       - urbex.env
       - path: ${URBEX_GENERATED_SECRETS_FILE:-urbex.secrets.env}
+        required: false
+        format: raw
+      - path: ${URBEX_GENERATED_SECRETS_LINES_FILE:-urbex.secrets.lines.env}
         required: false
     ...
 
