@@ -473,7 +473,9 @@ it: updates the GitOps repo from Forgejo, allocates (and records) a VMID and IP 
 names, per service, the variables of `env` that `apply` will add, change
 and remove, those kept because they were edited by hand, and those a
 secret wins over - never their values
-([`config.env`](gitops-repo.md#configenv)).
+([`config.env`](gitops-repo.md#configenv)). It also names the [services
+removed from `urbex.yaml`](#services-removed-from-urbexyaml) and what
+`apply` deletes of each.
 
 Before any Terraform command, `plan`, `apply`, and `destroy` drop from
 the Terraform state the LXCs that no longer exist on Proxmox (deleted by
@@ -580,7 +582,36 @@ Fix it and run `apply` again.
 | Flag | Default | Meaning |
 |---|---|---|
 | `--repo-dir <dir>` | `.` | The project's local repo, used only if Forgejo has no `main` yet: then `urbex.yaml` must be committed in it (a commit, and the file tracked), and `apply` checks it before creating anything, saying what to run. Uncommitted changes to a tracked `urbex.yaml` are fine: `apply` reads the file. |
-| `--delete-data` | off | Let `apply` delete the LXC of an application removed from `urbex.yaml`, with its named volumes, and drop the PostgreSQL roles and schemas no application uses any more, with their data. `apply` names them first. Nothing is kept. A replacement of an LXC with volumes is refused with it as well. |
+| `--delete-data` | off | Let `apply` delete an application removed from `urbex.yaml` that has named volumes, with their data, and drop the PostgreSQL roles and schemas no application uses any more, with their data. `apply` names them first. Nothing is kept. A replacement of an LXC with volumes is refused with it as well. |
+
+#### Services removed from `urbex.yaml`
+
+`apply` deletes from the environment every service that an earlier
+`apply` created there and `urbex.yaml` no longer has, prod included.
+`urbex plan <env>` names each, with what goes with it:
+
+- its container and Komodo Stack, first;
+- its LXC, unless other services share it (an [LXC
+  group](manifest.md#lxc-groups)): those are not restarted;
+- its public address and internal DNS name, and a web frontend's Worker;
+- its folder in the GitOps repo, last, with its configuration and
+  secrets. They stay in the repo's history, the secrets encrypted;
+- its Build, when no other environment has it. Its images stay on
+  Forgejo.
+
+An application with named volumes is refused without `--delete-data`,
+which deletes their data. Shares are never touched.
+
+The service's folder in the GitOps repo, `environments/<env>/<project>/<service>/`,
+is how `apply` knows that it created it, for this project and environment:
+a folder without a `compose.yaml` written by urbex is left alone. So the
+first `apply` with this version also deletes the services you removed
+with an older one, and an `apply` that stopped halfway finishes when run
+again. `urbex destroy` deletes them too.
+
+To keep a service running, keep it in `urbex.yaml`. Running `apply` with
+an older copy of the file, such as an old branch, deletes the services
+that copy lacks: read `plan` first.
 
 Needs: `URBEX_PROXMOX_TOKEN`, `URBEX_AGE_KEY`, the platform credentials
 from bootstrap, `terraform`, `ansible-playbook`, `git`, the SSH agent.
