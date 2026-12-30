@@ -82,7 +82,7 @@ nor an image of its own: its LXC pulls the image it declares (see
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | required | 2-40 characters, lowercase letters, digits, `-`, starting with a letter. Unique in the project. |
+| `name` | string | required | 2-40 characters, lowercase letters, digits, `-`, starting with a letter. Unique in the project; not `web` with a web `frontend`, which is deployed under that name. |
 | `runtime` | `go`, `java`, `python`, `docker` | required (without `image`) | How the image is built - see [runtimes](#runtimes). |
 | `image` | image reference without tag | required (without `runtime`) | A published image to run instead of building one, such as `docker.io/library/postgres` or `ghcr.io/immich-app/immich-server`. A name without a registry refers to Docker Hub. Only public images are supported. |
 | `version` | image tag | required with `image` | The tag to run, such as `17.6`. Each environment runs the digest this tag pointed to when it was resolved, recorded in its `version.env`, until `urbex deploy` resolves it again. |
