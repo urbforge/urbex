@@ -734,7 +734,8 @@ encrypted with SOPS for the platform's age key, decrypted only on the
 LXC when Komodo deploys.
 
 - `set` reads the value from standard input (all of it, minus one
-  trailing newline), adds or replaces `KEY`, commits, pushes, and asks
+  trailing newline; `$`, quotes and several lines reach the service as
+  they are), adds or replaces `KEY`, commits, pushes, and asks
   Komodo to reconcile: the service is redeployed with it.
 - `unset` removes `KEY` the same way.
 - `list` prints the names, one per line, then the secrets Urbex
