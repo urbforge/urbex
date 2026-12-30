@@ -1694,7 +1694,8 @@ cached.
   update (pull, `docker compose up`); the container's own logs are on the
   Stack page.
 - `urbex deploy`, `promote`, `release` and `apply` wait for the result and
-  print the failing step when they can.
+  print the failing step when they can. For a failed build, `urbex apply`
+  prints the end of its log.
 
 Common causes: the build fails (the Dockerfile, or the conventions of a
 [runtime](reference/manifest.md#runtimes)); the service doesn't listen
@@ -1705,6 +1706,33 @@ To redo a release whose Action run failed, delete the tag in Forgejo and
 create it again (`urbex release --version <same> --ref <commit>`). A tag
 pushed while `main` is still building that commit is fine: runs of the
 Action queue up.
+
+### A build ran out of memory
+
+The builds have the memory of Komodo's LXC less 768 MiB: 1280 MiB by
+default ([how it works](reference/platform-resources.md#builds-memory)).
+A build that needs more fails with `cannot allocate memory` or
+`exit code: 137`, and `urbex apply` says that it ran out of memory.
+
+- **Make the build need less.** Under Docker in an LXC, a JVM or Node
+  sees the Proxmox node's memory, not the builds' limit, and takes more
+  than it can have: set its size in the Dockerfile. For Maven,
+  `ENV MAVEN_OPTS="-Xmx768m"`; for Gradle, `org.gradle.jvmargs=-Xmx512m`
+  and `kotlin.compiler.execution.strategy=in-process` in
+  `gradle.properties` (no second JVM for Kotlin); for Node,
+  `ENV NODE_OPTIONS="--max-old-space-size=768"`.
+- **Give Komodo's LXC more memory**, on the Proxmox node as root (the
+  LXC is `urbex-komodo`, `proxmox.vmIdBase` + 1, 9001 by default):
+
+  ```sh
+  pct set 9001 --memory 4096
+  pct exec 9001 -- systemctl restart urbex-build-limit
+  ```
+
+  The builds then have 3328 MiB. The next `urbex bootstrap` sets the LXC
+  back to 2 GiB: repeat the two commands after it, until the size can be
+  set in `urbex.platform.yaml`
+  ([urbforge/urbex-cli#64](https://github.com/urbforge/urbex-cli/issues/64)).
 
 ## The reconciler holds applications back
 
