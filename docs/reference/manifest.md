@@ -606,7 +606,8 @@ A **web** frontend is deployed to Cloudflare Workers with static assets
 ([ADR-0022](../decisions/0022-cloudflare-tunnel-access-workers.md)),
 alongside the services and with the same flow:
 
-- every push to `main` builds it once: in a `node:22` container on the
+- every push to `main` (the last one, after several in a row) builds it
+  once: in a `node:22` container on the
   builder, at the repo root, `buildCommand` runs (install the
   dependencies there), and `outputDir` becomes the site;
 - staging follows `main`, `urbex release` and `urbex promote` move the
