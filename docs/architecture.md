@@ -234,7 +234,8 @@ in a VM (`machine: vm`). See
 ### Staging → production promotion
 
 Project repos are developed trunk-based. Every push to `main` is built
-once, into images tagged with the commit, and staging follows `main`: it
+once, into images tagged with the commit (after several pushes in a row,
+only the last one), and staging follows `main`: it
 is set to each new build. A release is a tag (`vX.Y.Z`) on the commit
 staging runs, which gives that commit's images the version - nothing is
 rebuilt. Production runs releases. An environment runs the version

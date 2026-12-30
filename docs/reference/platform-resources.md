@@ -120,10 +120,14 @@ to:
 - **`main`** - runs the project's Builds at the pushed commit (images
   tagged with its short hash), then sets `VERSION` to that hash in every
   `version.env` of the project with `TRACK=main`, in one commit to the
-  GitOps repo, and runs `urbex-deploy`.
+  GitOps repo, and runs `urbex-deploy`. Before each build starts it
+  looks at `main` again: if `main` has moved on to another commit it
+  stops there, with success and a line in its log that names the newer
+  commit. So after several pushes in a row the build in progress ends,
+  then only the last commit is built.
 - **a `vX.Y.Z` tag** - for each service, copies the image of the tagged
   commit to the tag `X.Y.Z` in the registry; if `main` never built that
-  commit, builds it first.
+  commit, builds it first. A tag is never skipped.
 - **anything else** - does nothing.
 
 Runs can overlap - the webhook of a push and `urbex apply`, or pushes
