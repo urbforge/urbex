@@ -1721,18 +1721,16 @@ A build that needs more fails with `cannot allocate memory` or
   and `kotlin.compiler.execution.strategy=in-process` in
   `gradle.properties` (no second JVM for Kotlin); for Node,
   `ENV NODE_OPTIONS="--max-old-space-size=768"`.
-- **Give Komodo's LXC more memory**, on the Proxmox node as root (the
-  LXC is `urbex-komodo`, `proxmox.vmIdBase` + 1, 9001 by default):
+- **Give Komodo's LXC more memory**, in `urbex.platform.yaml`:
 
-  ```sh
-  pct set 9001 --memory 4096
-  pct exec 9001 -- systemctl restart urbex-build-limit
+  ```yaml
+  resources:
+    komodo:
+      memory: 4Gi
   ```
 
-  The builds then have 3328 MiB. The next `urbex bootstrap` sets the LXC
-  back to 2 GiB: repeat the two commands after it, until the size can be
-  set in `urbex.platform.yaml`
-  ([urbforge/urbex-cli#64](https://github.com/urbforge/urbex-cli/issues/64)).
+  Then run `urbex bootstrap`: the LXC gets it without a restart, and the
+  builds have 3328 MiB.
 
 ## The reconciler holds applications back
 

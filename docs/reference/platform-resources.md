@@ -185,8 +185,9 @@ build uses the project's. See [runtimes](manifest.md#runtimes).
 
 The steps of every build (`RUN` in the Dockerfile) share one memory
 limit: the memory of Komodo's LXC less 768 MiB, kept for Komodo and
-what runs next to it. With the LXC's default 2 GiB, the builds have
-**1280 MiB**, and no swap. A build that needs more fails, and Komodo
+what runs next to it (half of it on an LXC under 1.5 GiB). With the
+LXC's default 2 GiB, the builds have **1280 MiB**, and no swap; the LXC's
+memory is [`resources.komodo.memory`](platform-config.md). A build that needs more fails, and Komodo
 keeps answering. If several services of a project build at the same time
 and one runs out of memory, `urbex-release` builds it once more, alone.
 
