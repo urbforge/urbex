@@ -49,7 +49,8 @@ skill.
    become `volumes`, `depends_on` becomes `uses`.
 3. **Check the conventions** of the runtimes in the reference
    (*Runtimes*): the service must listen on `$PORT`; with a `healthcheck`
-   the image needs `wget` or `curl` (Urbex's images have `wget`). If the code listens on
+   the image needs `wget` or `curl` (Urbex's images have `wget`), or a
+   shell alone for `healthcheck: tcp`. If the code listens on
    a fixed port, say so and propose reading `PORT`, or use that port.
 4. **Propose, don't ask.** Decide every value from the code and these
    defaults, and let the user correct them in step 6: the project name
@@ -96,7 +97,9 @@ Read the reference's section before using each.
   for what Urbex doesn't create yet on the database, and tell the user.
 - **Order between applications**: `uses` also makes an application
   wait until what it uses is healthy. An application used by others needs
-  a `port` and a `healthcheck`, or an interface; `ready_within` (default
+  a `port` and a `healthcheck` - an HTTP path, or `tcp` for one that
+  speaks no HTTP or whose health path asks for credentials - or an
+  interface; `ready_within` (default
   `60s`) is how long it may take to be healthy.
 - **Data**: a named volume (`{ name: data, path: /data, size: 10Gi }`)
   survives redeploys and updates, is in Proxmox's backups, can grow but

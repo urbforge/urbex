@@ -498,7 +498,9 @@ services:
 ```
 
 The container gets `PORT` set to `port`; a healthcheck runs `wget`, or
-`curl`, inside the container, so the image needs one of them.
+`curl`, inside the container, so the image needs one of them. With
+`healthcheck: tcp`, healthy once something listens on the port, a shell
+is enough.
 
 ## Several services in one repo
 
@@ -1315,6 +1317,7 @@ services:
     image: docker.io/valkey/valkey
     version: "8"
     port: 6379
+    healthcheck: tcp             # it speaks no HTTP: ready once its port answers
     volumes:
       - { name: data, path: /data, size: 1Gi }
 
@@ -1324,7 +1327,7 @@ services:
     port: 8000
     healthcheck: /
     ready_within: 3m
-    uses: [db]
+    uses: [db, broker]
     resources: { memory: 2Gi }
     volumes:
       - { name: data, path: /usr/src/paperless/data, size: 2Gi }
@@ -1335,19 +1338,15 @@ services:
         PAPERLESS_DBNAME: ${db.database}
         PAPERLESS_DBUSER: ${db.user}
         PAPERLESS_DBPASS: ${db.password}
-        PAPERLESS_REDIS: redis://broker.docs.urbex.example.com:6379   # its internal name, in your zone
+        PAPERLESS_REDIS: redis://${broker.host}:${broker.port}
 ```
 
 - `db` is a `postgres` provider: `paperless` gets a role and a schema of
   its own, and the connection in `${db.*}`, which the image's own
   variables read. The password stays encrypted in the GitOps repo.
-- `broker` isn't in `uses`: an application others use needs a
-  `healthcheck`, which is an HTTP path, and Valkey speaks no HTTP. So
-  `paperless` reaches it by its internal name
-  (`<app>.<project>.<zone>` in production, `<app>.staging.<project>.<zone>` in staging, as `urbex status` shows it) and isn't
-  held back until it answers; Paperless retries on its own. A check for
-  services that aren't HTTP is in the
-  [known limitations](known-limitations.md#projects-and-deploys).
+- `broker` is Valkey, which speaks no HTTP: `healthcheck: tcp` says it is
+  ready once its port answers, so `paperless` can use it, and starts
+  after it. `${broker.host}` is its internal name.
 - Each application runs in its own LXC, by default; they reach each other
   by internal name.
 
