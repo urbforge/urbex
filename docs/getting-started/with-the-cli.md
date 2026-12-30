@@ -111,7 +111,7 @@ services:
 ```
 
 ```sh
-urbex-op 'cd /work/projects/acme-app && urbex init'    # validates it
+urbex-op 'cd /work/projects/acme-app && urbex validate'
 cd ~/urbex-work/projects/acme-app && git add urbex.yaml && git commit -m "Add urbex manifest"
 ```
 
