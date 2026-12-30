@@ -53,6 +53,7 @@ cloudflare:
 | Field | Default | Meaning |
 |---|---|---|
 | `domain` | required | The platform's domain: the Cloudflare zone public hostnames are created in, and the Forgejo admin's e-mail domain. |
+| `timezone` | UTC | The platform's time zone, an IANA name such as `Europe/Rome`: the `TZ` of the projects' services, and the default for the backups' schedule, Grafana and Komodo. See [time zone](#time-zone). |
 | `git.forgeUrl` | required | The public URL the forge (Forgejo) will have; `git.giteaUrl`, its name before [ADR-0034](../decisions/0034-forgejo-lts-forge.md), is still read. ⚠️ Not used yet: Urbex reaches Gitea at `http://<its IP>:3000`. |
 | `git.org` | `urbex` | Forgejo organization holding the GitOps repo (`<org>/gitops`), every project repo (`<org>/<project>`), and their images (`<ip>:3000/<org>/<project>-<service>`). |
 | `proxmox.apiUrl` | required | Proxmox API URL, ending in `/api2/json`. |
@@ -89,13 +90,60 @@ cloudflare:
 | `observability.alerts.discord` | `false` | Send them to a Discord channel's webhook, the credential `discordWebhookUrl`. |
 | `observability.alerts.webhook` | `false` | Post them as Grafana's JSON to the credential `alertsWebhookUrl`. Any of the three, or several; with none, the alerts stay in Grafana. Applied by `urbex bootstrap`; checked by `urbex doctor --test-alerts`. |
 | `backups.schedule` | `03:00` | When the backups run, every day, `HH:MM` in `backups.timezone`. See [backups](#backups). |
-| `backups.timezone` | `Etc/UTC` | The schedule's time zone, an IANA name such as `Europe/Rome` (Komodo runs in UTC). |
+| `backups.timezone` | `timezone`, or `Etc/UTC` | The schedule's time zone, an IANA name such as `Europe/Rome`, if it isn't the platform's. |
 | `backups.proxmox.storage` | none | The Proxmox storage the machines are backed up to: a Proxmox Backup Server datastore added to the node, or any storage with the `backup` content (an NFS share, a directory). **No default**: without it the Proxmox layer is off and nothing is backed up. Needs `proxmox.pool` and the credential [`proxmoxBackupToken`](credentials.md#proxmox-backup-token), with `PVEDatastoreUser` on this storage: when you change it, grant the role on the new one too, to the user and its token (`pveum acl modify /storage/<new> --users urbex-backup@pve --tokens 'urbex-backup@pve!backup' --roles PVEDatastoreUser`), or the backup run fails with *Permission check failed*. |
 | `backups.proxmox.machines` | `[platform, projects]` | Which of the pool's machines: the platform's (Forgejo, Komodo, Keycloak, Technitium, observability, tunnel), the projects', or both. |
 | `backups.proxmox.mode` | `snapshot` | vzdump's mode: `snapshot` (no downtime), `suspend` or `stop`. |
 | `backups.proxmox.modes.<hostname>` | none | Another mode for one machine, e.g. `urbex-gitea: stop`. |
 | `backups.proxmox.keep.daily`, `.weekly`, `.monthly` | `7`, `4`, `6` | How many backups of each machine are kept: after each run, the older ones of the backed-up machines are pruned, machine by machine. |
 | `storage.shares.<name>.path` | none | A folder of the Proxmox node that applications mount by name: see [shares](#shares). An absolute path that isn't `/` and has no comma, space or tab. |
+
+## Time zone
+
+`timezone: Europe/Rome` sets one time zone for the platform. A new
+`urbex.platform.yaml` has your machine's, when `urbex` can tell it;
+without the setting everything is in UTC.
+
+| What | Gets it as | With |
+|---|---|---|
+| The projects' services, built or from an image | the variable `TZ` | `urbex apply <env>`, for each project and environment |
+| The backups' schedule, unless `backups.timezone` is set | the schedule's zone | `urbex bootstrap` |
+| Grafana | the default zone of the dashboards; each user can choose another | `urbex bootstrap` |
+| Komodo | the zone of the schedules that don't set their own; the dates in its pages are in the browser's zone | `urbex bootstrap` |
+
+A service keeps another zone with `TZ` in its `env` in `urbex.yaml`, in
+its `config.env` or in its secrets. The containers' logs keep their
+timestamps in UTC. Databases stay in UTC too: applications with
+`provides: postgres`, and the well-known databases' images (PostgreSQL,
+MariaDB, MySQL, MongoDB...). For another database, set `TZ: Etc/UTC` in
+its `env`.
+
+**On a platform that already runs**, set it and run `urbex bootstrap`,
+which restarts Komodo and Grafana. Then, for each environment,
+`urbex plan <env>` names the services that will change zone, and
+`urbex apply <env>` restarts them. `urbex deploy` and `urbex promote`
+don't change it.
+
+> ⚠️ Code that stores local times without a zone will mix old values, in
+> UTC, with new ones in the platform's zone. Check it before the `apply`,
+> or keep that service on `TZ: Etc/UTC`. And if `backups.timezone` isn't
+> set, the backups move to `backups.schedule` in the new zone.
+
+**An image without time zone data ignores `TZ`** and stays in UTC, with
+no warning. Checked with `TZ=Europe/Rome`:
+
+| Image | Local time |
+|---|---|
+| `alpine` | ⚠️ UTC |
+| `debian:trixie-slim` | Rome |
+| `node:22-alpine` (Node's own data) | Rome |
+| `python:3.13-slim` | Rome |
+| `eclipse-temurin:21-jdk-alpine` (Java's own data) | Rome |
+
+In your own Alpine Dockerfile add `RUN apk add --no-cache tzdata`; on
+Debian, `apt-get install tzdata` if the image lacks it. The images Urbex
+builds for `runtime: go` have it, from the first build after the upgrade:
+one built before stays in UTC until the next push to `main`.
 
 ## Shares
 
