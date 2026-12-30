@@ -623,11 +623,11 @@ that copy lacks: read `plan` first.
 
 An application whose [`lxc`](manifest.md#lxc-groups) changed runs only on
 its new machine after `apply`. `urbex plan <env>` says from which machine
-to which it moves.
+to which it moves, and that it is down in between.
 
 `apply` takes it down on the old machine before it changes the
-infrastructure, so it is down until `apply` starts it on the new one: some
-minutes, if that machine has to be created. The other applications of the
+infrastructure, so **the application is down until `apply` starts it on
+the new one**: some minutes, if that machine has to be created. The other applications of the
 old group are not restarted. Named volumes stay on the old machine, with
 their data.
 
