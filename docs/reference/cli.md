@@ -8,6 +8,7 @@ the [cookbook](../cookbook.md).
 - [`urbex doctor`](#urbex-doctor)
 - [`urbex discover`](#urbex-discover)
 - [`urbex init`](#urbex-init)
+- [`urbex validate`](#urbex-validate)
 - [`urbex bootstrap`](#urbex-bootstrap)
 - [`urbex plan`](#urbex-plan)
 - [`urbex apply`](#urbex-apply)
@@ -58,7 +59,7 @@ Shared flags:
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--gitops-repo <dir>` | `$URBEX_GITOPS_REPO` | Local working copy of the GitOps repo. Required by every command but `init`. |
+| `--gitops-repo <dir>` | `$URBEX_GITOPS_REPO` | Local working copy of the GitOps repo. Required by every command but `init` and `validate`. |
 | `--file <path>` | `urbex.yaml` | The project's manifest. |
 
 ---
@@ -272,14 +273,35 @@ urbex init [--file urbex.yaml] [--project <name>]
 ```
 
 Creates a starter manifest if `--file` doesn't exist (project name from
-`--project`, else the current directory's name); otherwise validates it
-against the [manifest schema](manifest.md) and lists every error. Touches
-nothing else and needs no credentials.
+`--project`, else the current directory's name); otherwise validates it,
+as [`urbex validate`](#urbex-validate) does. Touches nothing else and
+needs no credentials.
 
 ```sh
 urbex init --project acme-app   # Created urbex.yaml for project "acme-app".
 urbex init                      # urbex.yaml is valid.
 ```
+
+## `urbex validate`
+
+```
+urbex validate [--file urbex.yaml]
+```
+
+Checks the [manifest](manifest.md) as `urbex plan` does, as far as the
+file alone tells: the schema, and what the schema can't express, such as
+a service that uses one with no healthcheck. Lists every error and exits
+non-zero if there is any, also if the file is missing. Needs no
+credentials, platform, GitOps repo or network:
+[check urbex.yaml in CI](../cookbook.md#check-urbexyaml-in-ci).
+
+```
+urbex.yaml failed validation (1 error(s)):
+  - services api: uses worker, which has neither an interface nor a healthcheck: give worker a port and a healthcheck, so that api starts once worker is ready
+```
+
+If the project mounts shares, has a web frontend or runs in a VM, it ends
+with what only `urbex plan` can check, against the platform.
 
 ## `urbex bootstrap`
 

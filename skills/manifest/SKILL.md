@@ -63,7 +63,7 @@ skill.
    code leaves two real choices open.
 5. **Write it**, then validate:
    ```sh
-   urbex-op 'cd /work/projects/<project> && urbex init'     # or: urbex init, natively
+   urbex-op 'cd /work/projects/<project> && urbex validate'     # or: urbex validate, natively
    ```
    It lists every error. With no `urbex.yaml`, `urbex init --project
    <name>` writes a starter one; you can also write the file directly.
@@ -121,7 +121,7 @@ Read the reference's section before using each.
 
 ## Changing one
 
-After editing, run `urbex init` to validate it, then tell the user which
+After editing, run `urbex validate`, then tell the user which
 command makes the change take effect, from the reference's table
 [What changes take effect how](${CLAUDE_PLUGIN_ROOT}/docs/reference/manifest.md#what-changes-take-effect-how).
 The ones that surprise:

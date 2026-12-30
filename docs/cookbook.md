@@ -38,6 +38,7 @@ copy of the GitOps repo.
 **Shape of a project**
 
 - [Add a service](#add-a-service)
+- [Check urbex.yaml in CI](#check-urbexyaml-in-ci)
 - [Keep applications from images up to date](#keep-applications-from-images-up-to-date)
 - [Use your own Dockerfile](#use-your-own-dockerfile)
 - [Several services in one repo](#several-services-in-one-repo)
@@ -419,6 +420,40 @@ urbex apply staging      # a new LXC, Build, folder, and Stack for the worker
 The other services are untouched. Staging then runs the worker built from
 `main`. For prod, `urbex apply prod`, then release and promote as usual -
 releases made before the worker existed have no image for it.
+
+## Check urbex.yaml in CI
+
+`urbex validate` lists every error `urbex plan` would find in
+`urbex.yaml` itself, and exits non-zero. It needs no credentials, no
+platform and no network, so a pull request with a wrong file can fail
+before it is merged - on Forgejo or on the forge you mirror from. On
+GitHub, `.github/workflows/urbex.yml`:
+
+```yaml
+name: urbex.yaml
+on:
+  pull_request:
+    paths: [urbex.yaml]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: urbex validate
+        shell: bash
+        run: |
+          url=https://github.com/urbforge/urbex-cli/releases/download/v0.3.2
+          file=urbex_${url##*/v}_linux_amd64.tar.gz
+          curl -fsSLO "$url/$file"
+          curl -fsSL "$url/checksums.txt" | grep " $file\$" | sha256sum -c
+          tar xzf "$file" -C /tmp urbex
+          /tmp/urbex validate
+```
+
+Use the version of `urbex` you deploy with: a newer one can accept what
+yours refuses. What depends on the platform - its shares, Cloudflare for
+a web frontend, the VMs' image - is still checked by `urbex plan`;
+`validate` says so when the project uses them.
 
 ## Keep applications from images up to date
 

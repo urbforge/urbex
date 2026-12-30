@@ -2,7 +2,8 @@
 
 `urbex.yaml` lives at the root of a project's repo and describes the
 project: its services, how they are built, the port and healthcheck of
-each. It is validated by `urbex init` against
+each. It is validated by `urbex validate`, also
+[in CI](../cookbook.md#check-urbexyaml-in-ci), against
 [`schemas/urbex.schema.json`](../../schemas/urbex.schema.json) and read by
 `plan`, `apply`, `deploy`, `release`, `promote`, `secret`, and `status`
 from the working copy they run in.

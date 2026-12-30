@@ -22,7 +22,7 @@ Proxmox VE 9.2 node, see [What has been validated](#what-has-been-validated).
 | Area | State |
 |---|---|
 | Distribution | Releases of `urbex-cli` ([all of them](https://github.com/urbforge/urbex-cli/releases), previews while 0.x): `urbex` for Linux and macOS (amd64, arm64) with checksums and provenance, `urbex-op` and its image `ghcr.io/urbforge/urbex-op`; `urbex version`. Moving to a new release: [Upgrading](upgrading.md) |
-| App manifest (`urbex.yaml`) | Formal JSON Schema, typed Go decoding, `urbex init` scaffolds and validates |
+| App manifest (`urbex.yaml`) | Formal JSON Schema, typed Go decoding, `urbex init` scaffolds, `urbex validate` checks it without credentials, for CI |
 | Platform config (`urbex.platform.yaml`) | Scaffolded and validated by `urbex bootstrap` |
 | Credentials | Env vars, falling back to `~/.urbex/credentials.yaml`; never written to the GitOps repo |
 | Base-service provisioning | Terraform (5 fixed Debian 13 LXCs: Forgejo, Komodo, Technitium, Keycloak, observability; optional resource pool) + Ansible (Docker + each service's compose); idempotent, with a pre-flight check that aborts instead of adopting/duplicating an untracked container |
