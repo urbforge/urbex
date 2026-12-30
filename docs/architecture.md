@@ -207,7 +207,7 @@ A single Keycloak serves the projects:
 Each project environment gets its own realm (`<project>-<env>`), so
 staging and production don't share users. SSO for the admin UIs (Komodo,
 Grafana, Forgejo, Technitium), in a separate `platform` realm, is planned
-([roadmap](roadmap.md)). See
+for [0.6](roadmap.md#06--security-and-email). See
 [ADR-0008](decisions/0008-keycloak-scope.md) and
 [ADR-0024](decisions/0024-keycloak-realm-per-environment.md).
 

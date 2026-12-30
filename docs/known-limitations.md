@@ -20,7 +20,7 @@ Cloudflare Quick Tunnel
 machines, the platform's and the projects' data, and a whole lost
 platform, not yet a single database or file
 ([below](#operations-and-security)); Proxmox only
-(VPS support is planned in M3, E3-bis); a single operator, from one
+(other hosts are planned for [0.5](roadmap.md#05--beyond-proxmox)); a single operator, from one
 workspace; and while Urbex is 0.x, a
 minor release may change how something works (see
 [Upgrading](upgrading.md)).
@@ -38,7 +38,7 @@ minor release may change how something works (see
 |---|---|
 | **Docker Hub's anonymous limit** (100 pulls an hour per address) applies to every machine of the platform, which share the node's address; a bootstrap or many deploys in an hour can hit it (`429 Too Many Requests`). | [Pull from Docker Hub through a cache](cookbook.md#pull-from-docker-hub-through-a-cache) (`docker.registryMirrors`); a cache on the platform itself is tracked in [urbex-cli#33](https://github.com/urbforge/urbex-cli/issues/33). |
 | **A platform installed with urbex 0.1.0 stays on Gitea 1.24**, which is out of support: newer urbex bootstraps Forgejo 15 LTS ([ADR-0034](decisions/0034-forgejo-lts-forge.md)), and doesn't migrate a running forge - Forgejo imports Gitea's database only up to Gitea 1.22. Its workspace keeps working with newer urbex (the old credential and config names are still read). | Bootstrap the platform again (`urbex teardown`, then `urbex bootstrap`; push the project repos somewhere else first), or push the repos to the new forge yourself. |
-| **One Proxmox node.** Every LXC is created on `proxmox.node`; no clusters, no HA, no other providers (cloud providers are v2+). | - |
+| **One Proxmox node.** Every LXC is created on `proxmox.node`; no clusters, no HA, no other providers (other hosts are planned for [0.5](roadmap.md#05--beyond-proxmox), cloud providers are v2+). | - |
 | **Addresses aren't checked or reserved.** Urbex takes static IPs from `proxmox.network` (base services from `baseHostOffset`, projects 10 after) without checking they're free; a DHCP server can hand them out too. | Keep the block out of the DHCP range. |
 | **Every LXC resolves through Technitium only**: while Technitium is down, nothing on the other LXCs resolves - internal names and public ones (image pulls, the tunnel's reconnections). Technitium forwards to `proxmox.network.dnsServers` (the gateway when unset): a gateway that doesn't answer DNS, or a resolver it can't reach (Tailscale's MagicDNS), breaks every public name ([ADR-0027](decisions/0027-service-conventions.md)). | Set `dnsServers` (or `dns.forwarders`) to a LAN resolver. `urbex doctor` checks Technitium, and Grafana alerts when it stops answering ([runbook](cookbook.md#technitium-is-not-answering)). |
 | **`keyctl` needs `root@pam`**, so it is off by default (`proxmox.keyctl: false`). Docker has worked without it on Proxmox 9.2; other hosts may need it. | Run the application in a VM (`machine: vm`, [ADR-0033](decisions/0033-vm-for-keyctl-mount-fuse.md)); or an administrator enables it per LXC: `pct set <vmid> --features nesting=1,keyctl=1`. |
@@ -47,7 +47,7 @@ minor release may change how something works (see
 | **No shares in a VM yet**: `urbex apply` refuses an application with `machine: vm` that declares one. | Keep such an application in an LXC; NFS and SMB shares mounted by the VM itself are next ([urbex-cli#83](https://github.com/urbforge/urbex-cli/issues/83)). |
 | **Switching an application between LXC and VM replaces its machine**, and Urbex doesn't move its data. | `urbex apply` refuses it for a machine with named volumes: copy the data out first. |
 | **`urbex apply` and `urbex bootstrap` pause the `urbex-gitops` Procedure while they deploy** ([urbex-cli#201](https://github.com/urbforge/urbex-cli/issues/201), [#211](https://github.com/urbforge/urbex-cli/issues/211)), and pushes to the GitOps repo meanwhile wait for their end. Two applies at once share the pause: the first to end turns the Procedure back on for both, and the other may deploy some Stacks twice. An apply killed outright (`kill -9`, the machine going down) leaves the Procedure paused. | `urbex doctor` warns about a paused Procedure; `urbex bootstrap`, or the next apply, turns it back on. |
-| **Per-project Proxmox isolation** (resource pool, user group, technical users per project) isn't implemented: every LXC goes in the platform's pool, managed with the operator's token. | Planned ([roadmap](roadmap.md)). |
+| **Per-project Proxmox isolation** (resource pool, user group, technical users per project) isn't implemented: every LXC goes in the platform's pool, managed with the operator's token. | Planned for [0.6](roadmap.md#06--security-and-email). |
 | **Keycloak's first start builds its image**, once per platform: about 7 minutes on a home lab node, which `urbex bootstrap` and `urbex apply` wait for (up to 15 minutes). Later starts take under a minute ([ADR-0029](decisions/0029-keycloak-production-postgresql.md)). | Wait. |
 | **Base-service images** of Technitium, Prometheus, Loki and Grafana use `latest`. | - |
 | **`urbex teardown` destroys Forgejo**, with every repository and image on it. | Keep project repos pushed elsewhere too. The GitOps repo survives as the local working copy: keep it. |
@@ -107,7 +107,7 @@ minor release may change how something works (see
 
 | Limitation | Workaround / consequence |
 |---|---|
-| **One frontend per project.** | Planned: several, web and mobile ([roadmap](roadmap.md)). |
+| **One frontend per project.** | Planned: several, web and mobile ([1.2](roadmap.md#12--richer-projects)). |
 | **Mobile frontends (Firebase) aren't deployed**: `frontend.type: mobile` is validated only. | `firebase deploy` yourself. |
 | **A project needs at least one service**: frontend-only projects aren't supported. | - |
 | **The web build runs at the repo root** in `node:22`, with only `buildCommand`; no build-time configuration per environment (one build serves staging and prod). | Read environment-specific settings at runtime (e.g. from the API). |
