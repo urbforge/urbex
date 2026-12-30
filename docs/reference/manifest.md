@@ -88,7 +88,7 @@ nor an image of its own: its LXC pulls the image it declares (see
 | `dockerfile` | path | required with `docker` | Path of the Dockerfile from the repo root; its directory is the build context. Ignored for other runtimes. |
 | `public` | boolean | `false` | Publish the service on the internet through the platform's Cloudflare Tunnel, at `<service>-<project>-urbex.<domain>` (prod) and `<service>-staging-<project>-urbex.<domain>` (staging). Its own auth is its gate. Needs Cloudflare in the [platform config](platform-config.md#public-hostnames); with `cloudflare.quickTunnel` the address is a temporary `*.trycloudflare.com` one instead. |
 | `port` | 1-65535 | required with `runtime` | The port the service listens on. The container gets `PORT` set to it, and it is published on the LXC's IP at the same number. An application from a published image may omit it; if it declares one, the port is published in the same way, but `PORT` is not set, since such an image reads its own variables. `public` and `healthcheck` require a port. |
-| `healthcheck` | HTTP path | none | Path probed every 30 s from inside the container with a GET - `wget -q -O /dev/null http://localhost:<port><path>`, or `curl -fsS` when the image has no `wget` (an endpoint may refuse `HEAD`); an image with neither (or without a shell, such as a distroless one) can't be probed, and Docker's health log says so; three failures mark the container unhealthy, and `urbex` waits for healthy. Without it, a running container counts. |
+| `healthcheck` | HTTP path, or `tcp` | none | What tells that the service is healthy, checked every 30 s from inside the container. **An HTTP path**: a GET - `wget -q -O /dev/null http://localhost:<port><path>`, or `curl -fsS` when the image has no `wget` (an endpoint may refuse `HEAD`); an image with neither (or without a shell, such as a distroless one) can't be probed, and Docker's health log says so. **`tcp`**: something listens on `port` - for a service that doesn't speak HTTP, or whose health path asks for credentials; the image needs a shell and nothing else, so a distroless one can't be probed this way either. It says less than a path: use a path when there is one. Three failures mark the container unhealthy, and `urbex` waits for healthy. Without it, a running container counts. |
 | `volumes` | list | | What the application keeps: named volumes and shares, mounted in the container. See [volumes](#volumes). |
 | `devices` | list of paths under `/dev` | | Device files of the machine the container gets, such as `/dev/net/tun` for a VPN client. An LXC gets them once the operator binds them from the node. See [devices](#devices). |
 | `provides` | `postgres` | none | The interface the application implements, so that Urbex configures it and passes its connection to the applications that use it. See [linked applications](#linked-applications). |
@@ -165,7 +165,7 @@ In every case:
 
 - the service must listen on `$PORT`;
 - the build gets `--build-arg SERVICE=<service name>`;
-- with a `healthcheck`, the image must contain `wget` or `curl` (Urbex's have `wget`);
+- with an HTTP `healthcheck`, the image must contain `wget` or `curl` (Urbex's have `wget`); with `tcp`, a shell;
 - there is one image per commit of `main`, tagged with the commit's short
   hash, plus one tag per release (`1.4.2`) on the same image.
 
@@ -542,8 +542,9 @@ one that holds a password is kept encrypted.
 Rules that `urbex apply` enforces.
 
 - An application used by others must have a `port` and a `healthcheck`,
-  or an interface. A port that answers does not tell that the
-  application can take calls.
+  or an interface. A port that answers does not always tell that the
+  application can take calls: where it does, say it with
+  `healthcheck: tcp`.
 - A `postgres` provider has exactly one named volume, and no `port`,
   `public` or `healthcheck`; Urbex gives it a healthcheck with
   `pg_isready`.
@@ -573,7 +574,7 @@ How the order holds. Each application that uses others has, in its
 compose file, a service `wait` that probes them as the application will
 reach them, a `postgres` provider by logging in with the application's
 own role (so the role must exist too) and any other with its
-healthcheck. A provider counts as healthy once it has answered every
+healthcheck: a GET of its path, or a connection to its port for `tcp`. A provider counts as healthy once it has answered every
 probe for 20 seconds; a single failure starts the 20 seconds again. The
 wait gives up after the longest chain of `ready_within` upstream, plus
 20 s per level, and the application then does not start. The
