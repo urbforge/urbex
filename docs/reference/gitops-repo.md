@@ -128,8 +128,9 @@ never values) as long as it differs from `urbex.yaml`:
 | A variable deleted | Leaves it out. | Add it here with `urbex.yaml`'s value. |
 | A variable of your own | Keeps it. | Delete it. |
 
-`urbex deploy` brings the changes of `env` too, when it writes a new
-version or `--follow-main`; `urbex promote` doesn't. If a secret of the service has the same name,
+Only `urbex apply` brings the changes of `env`: `urbex deploy` and
+`urbex promote` leave the variables as they are, so a rollback changes
+the version alone. `deploy` names the changes still to apply. If a secret of the service has the same name,
 the secret wins, and `plan` and `apply` say so. The rest of the file,
 comments included, stays as it is.
 
@@ -365,8 +366,8 @@ Only `main` is deployed: other branches are for pull requests.
 | `urbex.platform.yaml` | you | Once, then when the platform changes. |
 | `.sops.yaml` | `urbex bootstrap` | Every run (from the age key). |
 | `…/version.env` | `urbex apply` (new staging; for an application from a published image, its first apply in each environment), `urbex deploy`, `urbex promote`, the `urbex-release` Action (when `TRACK=main`), you | Each deploy. |
-| `…/config.env` | `urbex apply`, `urbex deploy`, you | When `env` in `urbex.yaml` changes, or by hand. |
-| `…/urbex.applied.env` | `urbex apply`, `urbex deploy` | When `env` in `urbex.yaml` changes. |
+| `…/config.env` | `urbex apply`, you | When `env` in `urbex.yaml` changes, or by hand. |
+| `…/urbex.applied.env` | `urbex apply` | When `env` in `urbex.yaml` changes. |
 | `…/secrets.sops.env` | `urbex apply` (placeholder), `urbex secret`, `sops` | When secrets change. |
 | `…/compose.yaml` | `urbex apply`, `urbex deploy` | When `urbex.yaml` changes. |
 | `…/urbex.env`, `…/urbex.sops.env` | `urbex apply`, `urbex deploy` | Every run, for an application that provides or uses something. |

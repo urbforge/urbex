@@ -153,7 +153,9 @@ through a pull request on the GitOps repo, has the same effect.
   environment that is empty until a version is set.
 - `urbex apply` gives an environment the `env` of the `urbex.yaml` it is
   run with, as it does ports and resources, even if the environment runs
-  an older release: `urbex plan` names the variables first.
+  an older release: `urbex plan` names the variables first. `urbex
+  deploy` and `urbex promote` don't bring them: a rollback, often made
+  when production is broken, changes the version alone.
 - Every project LXC's Periphery needs `sops` and the age private key.
   The key, until now a required-but-unused credential, becomes
   load-bearing: losing it means re-encrypting every secret.
