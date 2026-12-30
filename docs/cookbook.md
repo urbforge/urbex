@@ -539,13 +539,13 @@ services:
 ```
 
 ```sh
-urbex plan prod      # read the plan: a disk change may replace the LXC
+urbex plan prod
 urbex apply prod
 ```
 
-CPU and memory change in place; growing a disk usually does too, but
-read the plan. If the LXC is replaced, `apply` redeploys onto it. An LXC
-with named volumes is never replaced: `apply` refuses the change.
+All three change in place. A disk only grows: with a smaller
+`resources.disk` the machine keeps the size it has, and `plan` and
+`apply` say so. A disk you made larger in Proxmox stays that size too.
 
 ## Run an application in a VM
 
