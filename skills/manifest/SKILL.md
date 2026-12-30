@@ -130,8 +130,9 @@ The ones that surprise:
 - `version` of an application from an image: nothing by itself; `urbex
   deploy <env> --app <name> --update`, staging first, then `urbex
   promote`.
-- `env`: nothing, once the environment exists: edit its `config.env` in
-  the GitOps repo instead.
+- `env`: `urbex apply <env>`, and the service restarts. Run `urbex plan
+  <env>` first: it names the variables, and the ones edited by hand in
+  the GitOps repo's `config.env`, which are kept.
 - A removed service or application: `apply` refuses to delete an LXC with
   data unless `--delete-data`, and deletes the data with it. Ask the user
   first.

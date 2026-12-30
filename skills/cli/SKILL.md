@@ -177,7 +177,7 @@ those commands unless they ask, one confirmation each.
 | "deploy commit X to staging" | `urbex deploy staging --version <short hash>`; `--follow-main` to follow `main` again. |
 | "add a service" or "more memory" | Change `urbex.yaml` (the `manifest` skill), then `urbex plan <env>` and `urbex apply <env>`. |
 | "change a port or healthcheck" | Change `urbex.yaml`, then `urbex deploy <env>`. |
-| "change the configuration" | Edit `environments/<env>/<project>/<service>/config.env` in the GitOps repo, commit, push: Komodo redeploys the service. Pull first; never edit `compose.yaml` or `version.env` there. |
+| "change the configuration" | Change the service's `env` in `urbex.yaml`, then `urbex plan <env>` (it names the variables) and `urbex apply <env>`. For a value of one environment only: edit `environments/<env>/<project>/<service>/config.env` in the GitOps repo, commit, push: Komodo redeploys the service. Pull first; never edit `compose.yaml` or `version.env` there. |
 | "update postgres" (an app from an image) | Change `version` in `urbex.yaml`, `urbex deploy staging --app <name> --update`, check, then `urbex promote`. A new major version with data needs a migration: ask. |
 | "who can log in?" | `urbex users <env>`. |
 | "my push didn't deploy" / "the build failed" | `urbex status staging`, then the cookbook's *A push didn't deploy* and *A build or a deploy failed*; logs in Grafana and Komodo. |

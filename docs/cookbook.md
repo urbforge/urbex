@@ -348,8 +348,18 @@ them the role.
 
 ## Change configuration
 
-Each environment's non-secret configuration is a dotenv file in the
-GitOps repo:
+Change the service's `env` block in `urbex.yaml`, then:
+
+```sh
+urbex plan staging    # names the variables added, changed and removed
+urbex apply staging   # the service restarts with them
+```
+
+`apply` takes `env` from the `urbex.yaml` you have, so before
+`urbex apply prod` check out what production should be configured with.
+
+For a value that belongs to one environment and not to the project, edit
+the service's `config.env` in the GitOps repo instead:
 
 ```sh
 cd $URBEX_GITOPS_REPO && git pull
@@ -357,9 +367,9 @@ $EDITOR environments/staging/acme-app/api/config.env
 git commit -am "acme-app staging: enable the new checkout" && git push
 ```
 
-Komodo redeploys the service with it. `urbex.yaml`'s `env` block only
-provides the first version of this file, when the environment is created;
-editing it later changes nothing.
+Komodo redeploys the service with it. A value edited there wins over
+`urbex.yaml` and is kept by later applies, which name it; how to go back:
+[`config.env`](reference/gitops-repo.md#configenv).
 
 > ⚠️ Komodo can miss a push that lands within a few seconds of another
 > one (it caches the repo briefly). It catches up within 15 minutes; see
