@@ -65,7 +65,7 @@ minor release may change how something works (see
 | **`urbex promote` commits straight to the GitOps repo.** | [Gate production behind a pull request](cookbook.md#gate-production-behind-a-pull-request) with Forgejo's protected file patterns. |
 | **A push to `main` is built** even if it only changes documentation - of several in a row, the last one -, and **images are never pruned.** | Delete old ones in Forgejo, under the organization's *Packages*. |
 | **Removing a service from `urbex.yaml`**: the next `urbex apply` deletes its LXC (the project's Terraform has one per declared service) but leaves its Stack, folder, routes and internal DNS record. With named volumes, `apply` refuses: Proxmox deletes an LXC's volumes with it. | Remove the leftovers by hand. For an application with named volumes, put it back, or run `urbex apply <env> --delete-data` to delete it with its volumes. |
-| **Changing a port or healthcheck** needs `urbex deploy <env>` (it regenerates the compose files); configuration in `urbex.yaml`'s `env` only seeds `config.env` once. | Edit `config.env` in the GitOps repo afterwards. |
+| **Changing a port or healthcheck** needs `urbex deploy <env>` (it regenerates the compose files). | |
 | **No concurrency guard across machines** on the Terraform state and the address ledger. | Don't run `plan`, `apply`, `destroy` from two machines at once. |
 | **Terraform state isn't encrypted** (it holds no secrets). | Keep the GitOps repo private. |
 | Applications from published images must be public: a registry that requires credentials is refused when the tag is resolved ([ADR-0028](decisions/0028-application-model.md)). | None at present. |

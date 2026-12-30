@@ -211,9 +211,11 @@ in [urbex-cli's README](https://github.com/urbforge/urbex-cli#build--test).
 
 ## Configuration and secrets
 
-Configuration lives in the GitOps repo, per environment: edit
+Configuration is each service's `env` block in `urbex.yaml`, per
+environment: change it and run `urbex apply <env>`. A value of one
+environment only can be edited in the GitOps repo instead, in
 `environments/<env>/<project>/<service>/config.env` in
-`~/urbex-work/gitops`, commit and push, and Komodo redeploys the service.
+`~/urbex-work/gitops`: commit and push, and Komodo redeploys the service.
 Secrets go through the CLI, which encrypts them with the platform's age
 key. It reads the value on standard input, so set it from a shell in the
 container:

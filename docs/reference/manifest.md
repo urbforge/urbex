@@ -101,7 +101,7 @@ nor an image of its own: its LXC pulls the image it declares (see
 | `resources.cpu` | integer ≥ 1 | `1` | Cores of the LXC or VM. |
 | `resources.memory` | `<n>Mi` or `<n>Gi` | `1Gi` | Memory of the LXC or VM. A VM gets at least `1Gi`, and gives back what it doesn't use down to half of it (ballooning). |
 | `resources.disk` | `<n>Mi` or `<n>Gi` | `5Gi`, `8Gi` for a VM | Root disk of the LXC or VM, rounded up to whole GiB. A VM's is at least `5Gi`, the size of its template. |
-| `env.staging`, `env.prod` | map of strings | | **Initial** configuration of the service in that environment: written to its `config.env` in the GitOps repo when the environment is first applied, and never again. Change `config.env` after that. Never put secrets here - use `urbex secret`. |
+| `env.staging`, `env.prod` | map of strings | | Configuration of the service in that environment. `urbex apply` writes it to the service's `config.env` in the GitOps repo, and brings later changes there; a value edited there by hand is kept ([`config.env`](gitops-repo.md#configenv)). Never put secrets here - use `urbex secret`. |
 | `auth.keycloak` | boolean | `false` | The service authenticates users with Keycloak: it gets `KEYCLOAK_REALM`, `KEYCLOAK_ISSUER` and `KEYCLOAK_JWKS_URL` (its environment's realm, the issuer the tokens carry, the signing keys) to validate tokens ([ADR-0024](../decisions/0024-keycloak-realm-per-environment.md)). |
 | `auth.roles` | list | | Realm roles the service checks: created in each environment's realm (`<project>-<env>`); in staging, a test user per role (`test-<role>`, see `urbex users`). |
 
@@ -654,5 +654,5 @@ command uses them yet (see [`status.md`](../status.md)).
 | `public` | `urbex apply <env>` (it routes or unroutes the service). |
 | `frontend` added | `urbex apply <env>` in each environment. |
 | A removed service | `urbex apply <env>` deletes its LXC, refusing one with named volumes unless `--delete-data`. Remove its Stack, folder, routes and internal DNS record by hand ([known limitations](../known-limitations.md#projects-and-deploys)). |
-| `env` | Nothing, once the environment exists: edit its `config.env` in the GitOps repo. |
+| `env` | `urbex apply <env>`: variables added, changed or removed reach the service, which restarts; `urbex plan <env>` names them first. Values edited by hand in `config.env` are kept ([`config.env`](gitops-repo.md#configenv)). `apply` uses the `urbex.yaml` you have, whatever release the environment runs. |
 | `observability.logs` | `urbex apply <env>` (it installs or removes the log agent). |

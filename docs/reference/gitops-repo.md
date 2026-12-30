@@ -9,6 +9,7 @@ writes to it; people can too - every change is a commit.
 - [A service's folder](#a-services-folder)
   - [`version.env`](#versionenv)
   - [`config.env`](#configenv)
+  - [`urbex.applied.env`](#urbexappliedenv)
   - [`secrets.sops.env`](#secretssopsenv)
   - [`urbex.defaults.env`](#urbexdefaultsenv)
   - [`compose.yaml`](#composeyaml)
@@ -29,6 +30,7 @@ gitops/
 │   │       ├── api/
 │   │       │   ├── version.env        what runs
 │   │       │   ├── config.env         configuration
+│   │       │   ├── urbex.applied.env  what Urbex last took from urbex.yaml's env
 │   │       │   ├── secrets.sops.env   secrets, encrypted
 │   │       │   ├── urbex.defaults.env defaults Urbex sets (runtime: java), config.env wins
 │   │       │   ├── urbex.env          what Urbex generates (linked applications)
@@ -114,10 +116,44 @@ LOG_LEVEL=info
 FEATURE_CHECKOUT=on
 ```
 
-Created from `urbex.yaml`'s `env.<env>` block on the first `apply`, then
-yours: `urbex` never rewrites it. Values are taken literally, docker
+`urbex apply` brings `urbex.yaml`'s `env.<env>` block here: variables
+added, changed or removed there are added, changed or removed here, and
+the service restarts. You can also edit this file and push. What you edit
+by hand is kept, and `urbex plan` and `urbex apply` name it (names only,
+never values) as long as it differs from `urbex.yaml`:
+
+| By hand, here | `urbex apply` | To go back to `urbex.yaml` |
+|---|---|---|
+| A value changed | Keeps yours, even if `urbex.yaml` changes. | Set `urbex.yaml`'s value here; from then on it follows again. |
+| A variable deleted | Leaves it out. | Add it here with `urbex.yaml`'s value. |
+| A variable of your own | Keeps it. | Delete it. |
+
+Only `urbex apply` brings the changes of `env`: `urbex deploy` and
+`urbex promote` leave the variables as they are, so a rollback changes
+the version alone. `deploy` names the changes still to apply. If a secret of the service has the same name,
+the secret wins, and `plan` and `apply` say so. The rest of the file,
+comments included, stays as it is.
+
+Urbex tells its own values from yours with `urbex.applied.env`, below. An
+environment applied before 0.4 has none: the first `apply` compares with
+the `config.env` Urbex created, from this repo's Git history. If the
+history can't tell (a repo copied without it, say), every value that
+differs is kept, and a variable that is only in `urbex.yaml` is added,
+with a line saying that it may be one you had deleted.
+
+> ⚠️ That first `apply` brings every change made to `env` since the
+> environment was created, all together. Run `urbex plan <env>` before it.
+
+Values are taken literally, docker
 compose `env_file` style: no quotes needed, no variable expansion. No
 secrets here - the file is plain text in Git.
+
+### `urbex.applied.env`
+
+The variables Urbex last took from `urbex.yaml`'s `env` block, rewritten
+by every `apply`: how it tells its own values in `config.env` from those
+edited by hand. No container reads it, and a change to it alone deploys
+nothing. Don't edit it.
 
 ### `secrets.sops.env`
 
@@ -331,7 +367,8 @@ Only `main` is deployed: other branches are for pull requests.
 | `urbex.platform.yaml` | you | Once, then when the platform changes. |
 | `.sops.yaml` | `urbex bootstrap` | Every run (from the age key). |
 | `…/version.env` | `urbex apply` (new staging; for an application from a published image, its first apply in each environment), `urbex deploy`, `urbex promote`, the `urbex-release` Action (when `TRACK=main`), you | Each deploy. |
-| `…/config.env` | `urbex apply` (first time), you | When configuration changes. |
+| `…/config.env` | `urbex apply`, you | When `env` in `urbex.yaml` changes, or by hand. |
+| `…/urbex.applied.env` | `urbex apply` | When `env` in `urbex.yaml` changes. |
 | `…/secrets.sops.env` | `urbex apply` (placeholder), `urbex secret`, `sops` | When secrets change. |
 | `…/compose.yaml` | `urbex apply`, `urbex deploy` | When `urbex.yaml` changes. |
 | `…/urbex.env`, `…/urbex.sops.env` | `urbex apply`, `urbex deploy` | Every run, for an application that provides or uses something. |

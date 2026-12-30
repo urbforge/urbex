@@ -447,7 +447,11 @@ urbex plan <env> [--file urbex.yaml] [--gitops-repo <dir>] [--repo-dir .]
 Shows what `apply` would change in the infrastructure, without changing
 it: updates the GitOps repo from Forgejo, allocates (and records) a VMID and IP for each service's LXC in
 `<env>` if it has none, writes the project's Terraform files under
-`terraform/projects/<project>/<env>/`, and runs `terraform plan`.
+`terraform/projects/<project>/<env>/`, and runs `terraform plan`. Then it
+names, per service, the variables of `env` that `apply` will add, change
+and remove, those kept because they were edited by hand, and those a
+secret wins over - never their values
+([`config.env`](gitops-repo.md#configenv)).
 
 Before any Terraform command, `plan`, `apply`, and `destroy` drop from
 the Terraform state the LXCs that no longer exist on Proxmox (deleted by
