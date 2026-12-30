@@ -654,7 +654,7 @@ command uses them yet (see [`status.md`](../status.md)).
 | `resources` | `urbex plan <env>`, then `urbex apply <env>`. |
 | `machine` | `urbex apply <env>`, which replaces the machine; refused for one with named volumes. |
 | `network`, `capabilities` | `urbex apply <env>`, which regenerates both applications' compose files. |
-| `lxc` | `urbex apply <env>`: the application moves to its new machine; refused for one with named volumes unless `--delete-data`, which starts it with empty volumes (the old ones stay on their machine until it is destroyed). |
+| `lxc` | `urbex apply <env>`: the application moves to its new machine, and [is taken down on the old one](cli.md#applications-that-move-to-another-machine) first; refused for one with named volumes unless `--delete-data`, which starts it with empty volumes (the old ones stay on their machine until it is destroyed). |
 | `provides`, `uses`, `ready_within`, references in `env` | `urbex apply <env>`, which regenerates the generated files and the wait. |
 | `volumes` | `urbex apply <env>`, which adds a new named volume and grows a bigger one. A new share needs the operator's `pct set` first. |
 | `devices` | `urbex apply <env>`, after the operator's `pct set` for a new device on an LXC; it regenerates the compose file, and restarts the LXC if the device is still pending. |
