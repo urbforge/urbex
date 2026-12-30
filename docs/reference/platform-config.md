@@ -81,6 +81,7 @@ cloudflare:
 | `dns.forwarders` | `proxmox.network.dnsServers`, or the gateway | IP addresses Technitium forwards every name outside `dns.zone` to; also the nameservers of Technitium's own LXC (after Technitium itself) and of urbex's LXC template. |
 | `dns.technitiumUrl` | | ⚠️ Not used: `urbex` finds Technitium itself from the allocated LAN IP. |
 | `keycloak.baseUrl`, `keycloak.platformRealm` (`platform`) | | ⚠️ Not used yet (SSO). |
+| `resources.komodo.memory` | `2Gi` | The memory of Komodo's LXC, which builds the projects' images: `4Gi`, `3072Mi`..., `1Gi` or more. The builds get it less 768 MiB, at least half of it ([builds' memory](platform-resources.md#builds-memory)). Applied in place by `urbex bootstrap`. The other services' sizes can't be set yet ([urbforge/urbex-cli#64](https://github.com/urbforge/urbex-cli/issues/64)). |
 | `komodo.buildCache.keepStorage` | `3GB` | The builds' cache on Komodo's LXC is pruned, least recently used first, down to this size (`500MB`, `3GB`...). |
 | `komodo.buildCache.keepFor` | `168h` | ...and of what is older than this duration; so are the images no container uses, older than it. An hour or more. |
 | `komodo.buildCache.every` | `24h` | How often (the first run 10 minutes after the Stack starts). An hour or more. Changed by `urbex bootstrap`. |
