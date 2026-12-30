@@ -303,14 +303,15 @@ application runs.
 
 1. A commit lands on `main` of the GitOps repo (a push, a merged pull
    request, `urbex`, or the `urbex-release` Action).
-2. Forgejo calls Komodo's webhook for the `urbex-gitops` Procedure, which
-   runs *deploy if changed* on every Urbex Stack.
+2. Forgejo calls Komodo's webhook for the `urbex-deploy` Action. It runs
+   the `urbex-gitops` Procedure, one run at a time, which does *deploy if
+   changed* on every Urbex Stack. Commits close together share a run.
 3. Each Stack compares its folder with what it last deployed. Only a
    Stack whose `compose.yaml`, `version.env`, `config.env`,
    `secrets.sops.env`, `urbex.env` or `urbex.sops.env` changed is
    redeployed (`docker compose pull` and
    `up -d` on its LXC); an unrelated commit restarts nothing.
-4. The same Procedure also runs every 15 minutes, which catches anything
+4. The same Action also runs every 15 minutes, which catches anything
    a webhook missed.
 5. For an application that uses others, `urbex-compose` first runs the
    wait alone. If what the application uses is not healthy, the deploy
