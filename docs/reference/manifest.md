@@ -101,7 +101,7 @@ nor an image of its own: its LXC pulls the image it declares (see
 | `machine` | `lxc`, `vm` | `lxc` | What the application runs on: an unprivileged LXC, or a VM in the platform's pool for what an LXC can't do without root - the `keyctl`, `mount` or `fuse` features. See [machine](#machine). |
 | `resources.cpu` | integer ≥ 1 | `1` | Cores of the LXC or VM. |
 | `resources.memory` | `<n>Mi` or `<n>Gi` | `1Gi` | Memory of the LXC or VM. A VM gets at least `1Gi`, and gives back what it doesn't use down to half of it (ballooning). |
-| `resources.disk` | `<n>Mi` or `<n>Gi` | `5Gi`, `8Gi` for a VM | Root disk of the LXC or VM, rounded up to whole GiB. A VM's is at least `5Gi`, the size of its template. |
+| `resources.disk` | `<n>Mi` or `<n>Gi` | `5Gi`, `8Gi` for a VM | Root disk of the LXC or VM, rounded up to whole GiB. A VM's is at least `5Gi`, the size of its template. A disk only grows: with a smaller size the machine keeps the one it has, and `plan` and `apply` say so. |
 | `env.staging`, `env.prod` | map of strings | | Configuration of the service in that environment. `urbex apply` writes it to the service's `config.env` in the GitOps repo, and brings later changes there; a value edited there by hand is kept ([`config.env`](gitops-repo.md#configenv)). Never put secrets here - use `urbex secret`. |
 | `auth.keycloak` | boolean | `false` | The service authenticates users with Keycloak: it gets `KEYCLOAK_REALM`, `KEYCLOAK_ISSUER` and `KEYCLOAK_JWKS_URL` (its environment's realm, the issuer the tokens carry, the signing keys) to validate tokens ([ADR-0024](../decisions/0024-keycloak-realm-per-environment.md)). |
 | `auth.roles` | list | | Realm roles the service checks: created in each environment's realm (`<project>-<env>`); in staging, a test user per role (`test-<role>`, see `urbex users`). |
@@ -266,6 +266,11 @@ services:
   Server, one telemetry agent. Its cores, memory and root disk are the
   sum of its applications' `resources`; its volumes and shares are all of
   theirs. The machine's own metrics carry the group's name as `service`.
+- **Taking an application out** gives back its cores and memory, not its
+  disk: the machine keeps the size it has, and an application added later
+  grows it only if the new sum is larger. The application's container
+  keeps running, though: remove its Stack and folder by hand, with the
+  rest that [`apply` leaves behind](../known-limitations.md#projects-and-deploys).
 - **Each application keeps** its own Komodo Stack, folder in the GitOps
   repo, internal name (all pointing to the group's address), port,
   healthcheck and version. Their containers' logs and metrics carry their
