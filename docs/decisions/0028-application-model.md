@@ -267,6 +267,9 @@ services:
   listening) or `command` (run in the container). An application from
   an image without one uses the image's own `HEALTHCHECK`, if it has
   one; otherwise a running container counts.
+  *Amended (2026-12-30, urbforge/urbex-cli#232).* A plain `tcp` is the
+  short form for the service's own `port`, as a plain path is the short
+  form of `http`.
 
 ### Environments
 

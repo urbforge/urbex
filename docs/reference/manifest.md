@@ -2,7 +2,8 @@
 
 `urbex.yaml` lives at the root of a project's repo and describes the
 project: its services, how they are built, the port and healthcheck of
-each. It is validated by `urbex init` against
+each. It is validated by `urbex validate`, also
+[in CI](../cookbook.md#check-urbexyaml-in-ci), against
 [`schemas/urbex.schema.json`](../../schemas/urbex.schema.json) and read by
 `plan`, `apply`, `deploy`, `release`, `promote`, `secret`, and `status`
 from the working copy they run in.
@@ -81,14 +82,14 @@ nor an image of its own: its LXC pulls the image it declares (see
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | required | 2-40 characters, lowercase letters, digits, `-`, starting with a letter. Unique in the project. |
+| `name` | string | required | 2-40 characters, lowercase letters, digits, `-`, starting with a letter. Unique in the project; not `web` with a web `frontend`, which is deployed under that name. |
 | `runtime` | `go`, `java`, `python`, `docker` | required (without `image`) | How the image is built - see [runtimes](#runtimes). |
 | `image` | image reference without tag | required (without `runtime`) | A published image to run instead of building one, such as `docker.io/library/postgres` or `ghcr.io/immich-app/immich-server`. A name without a registry refers to Docker Hub. Only public images are supported. |
 | `version` | image tag | required with `image` | The tag to run, such as `17.6`. Each environment runs the digest this tag pointed to when it was resolved, recorded in its `version.env`, until `urbex deploy` resolves it again. |
 | `dockerfile` | path | required with `docker` | Path of the Dockerfile from the repo root; its directory is the build context. Ignored for other runtimes. |
-| `public` | boolean | `false` | Publish the service on the internet through the platform's Cloudflare Tunnel, at `<service>-<project>-urbex.<domain>` (prod) and `<service>-staging-<project>-urbex.<domain>` (staging). Its own auth is its gate. Needs Cloudflare in the [platform config](platform-config.md#public-hostnames). |
+| `public` | boolean | `false` | Publish the service on the internet through the platform's Cloudflare Tunnel, at `<service>-<project>-urbex.<domain>` (prod) and `<service>-staging-<project>-urbex.<domain>` (staging). Its own auth is its gate. Needs Cloudflare in the [platform config](platform-config.md#public-hostnames); with `cloudflare.quickTunnel` the address is a temporary `*.trycloudflare.com` one instead. |
 | `port` | 1-65535 | required with `runtime` | The port the service listens on. The container gets `PORT` set to it, and it is published on the LXC's IP at the same number. An application from a published image may omit it; if it declares one, the port is published in the same way, but `PORT` is not set, since such an image reads its own variables. `public` and `healthcheck` require a port. |
-| `healthcheck` | HTTP path | none | Path probed every 30 s from inside the container with a GET - `wget -q -O /dev/null http://localhost:<port><path>`, or `curl -fsS` when the image has no `wget` (an endpoint may refuse `HEAD`); an image with neither (or without a shell, such as a distroless one) can't be probed, and Docker's health log says so; three failures mark the container unhealthy, and `urbex` waits for healthy. Without it, a running container counts. |
+| `healthcheck` | HTTP path, or `tcp` | none | What tells that the service is healthy, checked every 30 s from inside the container. **An HTTP path**: a GET - `wget -q -O /dev/null http://localhost:<port><path>`, or `curl -fsS` when the image has no `wget` (an endpoint may refuse `HEAD`); an image with neither (or without a shell, such as a distroless one) can't be probed, and Docker's health log says so. **`tcp`**: something listens on `port` - for a service that doesn't speak HTTP, or whose health path asks for credentials; the image needs a shell and nothing else, so a distroless one can't be probed this way either. It says less than a path: use a path when there is one. Three failures mark the container unhealthy, and `urbex` waits for healthy. Without it, a running container counts. |
 | `volumes` | list | | What the application keeps: named volumes and shares, mounted in the container. See [volumes](#volumes). |
 | `devices` | list of paths under `/dev` | | Device files of the machine the container gets, such as `/dev/net/tun` for a VPN client. An LXC gets them once the operator binds them from the node. See [devices](#devices). |
 | `provides` | `postgres` | none | The interface the application implements, so that Urbex configures it and passes its connection to the applications that use it. See [linked applications](#linked-applications). |
@@ -100,8 +101,8 @@ nor an image of its own: its LXC pulls the image it declares (see
 | `machine` | `lxc`, `vm` | `lxc` | What the application runs on: an unprivileged LXC, or a VM in the platform's pool for what an LXC can't do without root - the `keyctl`, `mount` or `fuse` features. See [machine](#machine). |
 | `resources.cpu` | integer ≥ 1 | `1` | Cores of the LXC or VM. |
 | `resources.memory` | `<n>Mi` or `<n>Gi` | `1Gi` | Memory of the LXC or VM. A VM gets at least `1Gi`, and gives back what it doesn't use down to half of it (ballooning). |
-| `resources.disk` | `<n>Mi` or `<n>Gi` | `5Gi`, `8Gi` for a VM | Root disk of the LXC or VM, rounded up to whole GiB. A VM's is at least `5Gi`, the size of its template. |
-| `env.staging`, `env.prod` | map of strings | | **Initial** configuration of the service in that environment: written to its `config.env` in the GitOps repo when the environment is first applied, and never again. Change `config.env` after that. Never put secrets here - use `urbex secret`. |
+| `resources.disk` | `<n>Mi` or `<n>Gi` | `5Gi`, `8Gi` for a VM | Root disk of the LXC or VM, rounded up to whole GiB. A VM's is at least `5Gi`, the size of its template. A disk only grows: with a smaller size the machine keeps the one it has, and `plan` and `apply` say so. |
+| `env.staging`, `env.prod` | map of strings | | Configuration of the service in that environment. `urbex apply` writes it to the service's `config.env` in the GitOps repo, and brings later changes there; a value edited there by hand is kept ([`config.env`](gitops-repo.md#configenv)). Never put secrets here - use `urbex secret`. |
 | `auth.keycloak` | boolean | `false` | The service authenticates users with Keycloak: it gets `KEYCLOAK_REALM`, `KEYCLOAK_ISSUER` and `KEYCLOAK_JWKS_URL` (its environment's realm, the issuer the tokens carry, the signing keys) to validate tokens ([ADR-0024](../decisions/0024-keycloak-realm-per-environment.md)). |
 | `auth.roles` | list | | Realm roles the service checks: created in each environment's realm (`<project>-<env>`); in staging, a test user per role (`test-<role>`, see `urbex users`). |
 
@@ -165,9 +166,27 @@ In every case:
 
 - the service must listen on `$PORT`;
 - the build gets `--build-arg SERVICE=<service name>`;
-- with a `healthcheck`, the image must contain `wget` or `curl` (Urbex's have `wget`);
+- with an HTTP `healthcheck`, the image must contain `wget` or `curl` (Urbex's have `wget`); with `tcp`, a shell;
 - there is one image per commit of `main`, tagged with the commit's short
   hash, plus one tag per release (`1.4.2`) on the same image.
+
+### Java memory
+
+In Docker on an LXC the JVM sees no memory limit of its own, and would
+size its heap on the Proxmox node's memory. So Urbex tells a `runtime:
+java` application's JVM how much it has: `-XX:MaxRAM` set to the
+application's `resources.memory` less 256 MiB (at least half of it), in
+`JDK_JAVA_OPTIONS`, from its
+[`urbex.defaults.env`](gitops-repo.md#urbexdefaultsenv). The JVM's
+default percentages apply to it: with the default 1 GiB, `MaxRAM` is
+768 MiB and the heap at most 192 MiB.
+
+- For a bigger heap, raise `resources.memory`, or set the JVM's own
+  flags: `-Xmx` or `-XX:MaxRAMPercentage` in `JAVA_TOOL_OPTIONS`, in
+  `config.env`. Keep `-XX:-UseBASE64Intrinsics` in it: the image sets
+  it there, and your value replaces the image's.
+- To set `JDK_JAVA_OPTIONS` yourself, put it in `config.env`: it
+  replaces Urbex's, `MaxRAM` included.
 
 ## Applications from published images
 
@@ -247,6 +266,11 @@ services:
   Server, one telemetry agent. Its cores, memory and root disk are the
   sum of its applications' `resources`; its volumes and shares are all of
   theirs. The machine's own metrics carry the group's name as `service`.
+- **Taking an application out** gives back its cores and memory, not its
+  disk: the machine keeps the size it has, and an application added later
+  grows it only if the new sum is larger. The application's container
+  keeps running, though: remove its Stack and folder by hand, with the
+  rest that [`apply` leaves behind](../known-limitations.md#projects-and-deploys).
 - **Each application keeps** its own Komodo Stack, folder in the GitOps
   repo, internal name (all pointing to the group's address), port,
   healthcheck and version. Their containers' logs and metrics carry their
@@ -524,8 +548,9 @@ one that holds a password is kept encrypted.
 Rules that `urbex apply` enforces.
 
 - An application used by others must have a `port` and a `healthcheck`,
-  or an interface. A port that answers does not tell that the
-  application can take calls.
+  or an interface. A port that answers does not always tell that the
+  application can take calls: where it does, say it with
+  `healthcheck: tcp`.
 - A `postgres` provider has exactly one named volume, and no `port`,
   `public` or `healthcheck`; Urbex gives it a healthcheck with
   `pg_isready`.
@@ -555,7 +580,7 @@ How the order holds. Each application that uses others has, in its
 compose file, a service `wait` that probes them as the application will
 reach them, a `postgres` provider by logging in with the application's
 own role (so the role must exist too) and any other with its
-healthcheck. A provider counts as healthy once it has answered every
+healthcheck: a GET of its path, or a connection to its port for `tcp`. A provider counts as healthy once it has answered every
 probe for 20 seconds; a single failure starts the 20 seconds again. The
 wait gives up after the longest chain of `ready_within` upstream, plus
 20 s per level, and the application then does not start. The
@@ -588,7 +613,8 @@ A **web** frontend is deployed to Cloudflare Workers with static assets
 ([ADR-0022](../decisions/0022-cloudflare-tunnel-access-workers.md)),
 alongside the services and with the same flow:
 
-- every push to `main` builds it once: in a `node:22` container on the
+- every push to `main` (the last one, after several in a row) builds it
+  once: in a `node:22` container on the
   builder, at the repo root, `buildCommand` runs (install the
   dependencies there), and `outputDir` becomes the site;
 - staging follows `main`, `urbex release` and `urbex promote` move the
@@ -634,6 +660,6 @@ command uses them yet (see [`status.md`](../status.md)).
 | A new service | `urbex apply <env>` in each environment. |
 | `public` | `urbex apply <env>` (it routes or unroutes the service). |
 | `frontend` added | `urbex apply <env>` in each environment. |
-| A removed service | Not handled: `urbex destroy <env>` and `apply` again, or remove its LXC, Stack, and folder by hand. |
-| `env` | Nothing, once the environment exists: edit its `config.env` in the GitOps repo. |
+| A removed service | `urbex apply <env>` deletes its LXC, refusing one with named volumes unless `--delete-data`. Remove its Stack, folder, routes and internal DNS record by hand ([known limitations](../known-limitations.md#projects-and-deploys)). |
+| `env` | `urbex apply <env>`: variables added, changed or removed reach the service, which restarts; `urbex plan <env>` names them first. Values edited by hand in `config.env` are kept ([`config.env`](gitops-repo.md#configenv)). `apply` uses the `urbex.yaml` you have, whatever release the environment runs. |
 | `observability.logs` | `urbex apply <env>` (it installs or removes the log agent). |

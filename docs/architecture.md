@@ -63,7 +63,7 @@ flowchart TB
     Technitium -->|resolves internal names| Base
     Technitium -->|resolves internal names| Staging
     Technitium -->|resolves internal names| Prod
-    Keycloak -->|SSO| Base
+    Keycloak -.->|SSO, planned| Base
     Keycloak -->|OIDC + roles| SvcS
     Keycloak -->|OIDC + roles| SvcP
     CF -->|routes without exposed ports| Staging
@@ -71,7 +71,7 @@ flowchart TB
     QT -->|a trycloudflare.com hostname per public service| Staging
     QT -->|a trycloudflare.com hostname per public service| Prod
     Code -->|build| Workers
-    Code -->|build| FB
+    Code -.->|build, planned| FB
 ```
 
 ## Components
@@ -95,6 +95,10 @@ command and flag is in the [CLI reference](reference/cli.md).
 | `urbex secret` | Manages an environment's SOPS-encrypted secrets in the GitOps repo. |
 | `urbex status` | Current status of a project/environment (LXCs, wanted and running versions; later certificates). |
 | `urbex destroy <env>` | Removes an environment's infrastructure. |
+| `urbex restore` | Restores a machine, the platform's data or an environment's data from the backups. |
+| `urbex teardown` | Removes the platform. |
+| `urbex discover`, `urbex doctor` | Propose the platform config; check the workspace, Proxmox, DNS, Cloudflare and the backups. |
+| `urbex updates`, `urbex users` | List newer images for applications from published images; show an environment's realm and staging test users. |
 
 ### App manifest (`urbex.yaml`)
 
@@ -195,22 +199,22 @@ Registration doesn't depend on Cloudflare being configured. See
 
 ### Identity: Keycloak
 
-A single Keycloak, three uses:
+A single Keycloak serves the projects:
 
-1. SSO for admin UIs (Komodo, Grafana, Forgejo, Technitium).
-2. OIDC provider for dev apps (apps register as clients).
-3. Service APIs are protected by roles defined in Keycloak.
+1. It is the OIDC provider for their frontends, each with its own client.
+2. Service APIs are protected by roles defined in Keycloak.
 
-Each project gets its own Keycloak realm, separate from the `platform`
-realm used for admin SSO. See
+Each project environment gets its own realm (`<project>-<env>`), so
+staging and production don't share users. SSO for the admin UIs (Komodo,
+Grafana, Forgejo, Technitium), in a separate `platform` realm, is planned
+for [0.6](roadmap.md#06--security-and-email). See
 [ADR-0008](decisions/0008-keycloak-scope.md) and
-[ADR-0014](decisions/0014-keycloak-realm-per-project.md).
+[ADR-0024](decisions/0024-keycloak-realm-per-environment.md).
 
 ### Observability: Prometheus + Grafana + Loki
 
-Prometheus/Grafana cover the explicitly requested metrics. **Loki**
-completes the stack for the explicitly requested "logging", running on
-the same base-services LXC. A Grafana Alloy agent on every LXC, the base
+Prometheus stores metrics, Loki stores logs and Grafana shows both. They
+run together on one base-service LXC. A Grafana Alloy agent on every LXC, the base
 services' and the projects', sends each container's logs to Loki and the
 LXC's and containers' resources to Prometheus, labelled by `kind`,
 `service`, `host` and, for applications, `project` and `env`. See
@@ -219,14 +223,19 @@ LXC's and containers' resources to Prometheus, labelled by `kind`,
 
 ### Environment topology
 
-One LXC per service per environment (staging and production are always
-isolated on separate LXCs). See
-[ADR-0009](decisions/0009-one-lxc-per-service-per-env.md).
+One LXC per service per environment by default; staging and production
+are always on separate machines. Applications of a stack can share an LXC
+(`lxc: <group>`), and one that needs `keyctl`, `mount` or `fuse` can run
+in a VM (`machine: vm`). See
+[ADR-0009](decisions/0009-one-lxc-per-service-per-env.md),
+[ADR-0033](decisions/0033-vm-for-keyctl-mount-fuse.md) and
+[ADR-0037](decisions/0037-groups-and-presets.md).
 
 ### Staging → production promotion
 
 Project repos are developed trunk-based. Every push to `main` is built
-once, into images tagged with the commit, and staging follows `main`: it
+once, into images tagged with the commit (after several pushes in a row,
+only the last one), and staging follows `main`: it
 is set to each new build. A release is a tag (`vX.Y.Z`) on the commit
 staging runs, which gives that commit's images the version - nothing is
 rebuilt. Production runs releases. An environment runs the version
@@ -247,13 +256,13 @@ sequenceDiagram
     Repo->>K: webhook: urbex-release
     K->>Reg: build acme-app-api:8d41b07
     K->>G: staging version.env: VERSION=8d41b07
-    G->>K: webhook: urbex-gitops
+    G->>K: webhook: urbex-deploy
     K->>S: deploy 8d41b07
     Dev->>Repo: urbex release (tag v1.4.0 on 8d41b07)
     Repo->>K: webhook: urbex-release
     K->>Reg: tag 8d41b07 as 1.4.0 (no build)
     Dev->>G: urbex promote (prod version.env: VERSION=1.4.0)
-    G->>K: webhook: urbex-gitops
+    G->>K: webhook: urbex-deploy
     K->>P: deploy 1.4.0
 ```
 
@@ -280,7 +289,8 @@ machine runs the CLI. See
 
 ### Transactional email
 
-Apps declare transactional email needs (signup confirmation, password
+**Not implemented yet**: the manifest field is validated, and nothing
+uses it. By design, apps declare transactional email needs (signup confirmation, password
 reset, notifications) via a managed provider — **Brevo** in v1, with the
 manifest designed to add more providers later without a breaking change.
 The provider API key is handled as a secret (SOPS+age), never written in

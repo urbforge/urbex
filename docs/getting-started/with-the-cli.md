@@ -7,17 +7,17 @@ docker.
 
 ## 1. Get Urbex
 
-Download `urbex-op` from the [release](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.0):
+Download `urbex-op` from the [release](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.2):
 one script, which runs that release's image,
-`ghcr.io/urbforge/urbex-op:0.3.0`, and pulls it the first time.
+`ghcr.io/urbforge/urbex-op:0.3.2`, and pulls it the first time.
 
 ```sh
 mkdir -p ~/bin
-curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.3.0/urbex-op
+curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.3.2/urbex-op
 chmod +x ~/bin/urbex-op                 # ~/bin must be on your PATH
 export URBEX_WORKSPACE=~/urbex-work     # put this in your shell's profile
 urbex-op init                           # pulls the image the first time
-urbex-op 'urbex version'                # urbex 0.3.0 (commit ..., built ..., linux/amd64)
+urbex-op 'urbex version'                # urbex 0.3.2 (commit ..., built ..., linux/amd64)
 ```
 
 `init` creates the **workspace**: one folder with the SSH key Urbex
@@ -69,7 +69,19 @@ Then run it again:
 urbex-op 'urbex bootstrap'
 ```
 
-It takes about twenty minutes (1212 s on our test node, a quarter of it
+To have the file proposed instead, run this before the first
+`urbex bootstrap`. It reads the node, the LAN and your Cloudflare zone,
+and `--write` saves the result
+([reference](../reference/cli.md#urbex-discover)):
+
+```sh
+urbex-op 'urbex discover --proxmox https://192.168.1.10:8006 --write'
+```
+
+Either way, check that the address block is outside your DHCP range, fill
+in what is marked `FILL IN`, and run `urbex-op 'urbex doctor'`.
+
+Bootstrap takes about twenty minutes (1212 s on our test node, a quarter of it
 for the LXC template). It creates the platform's LXCs (Forgejo,
 Komodo, Technitium, Keycloak, observability, and the tunnel when
 Cloudflare is configured), configures them and connects them. At the end
@@ -99,7 +111,7 @@ services:
 ```
 
 ```sh
-urbex-op 'cd /work/projects/acme-app && urbex init'    # validates it
+urbex-op 'cd /work/projects/acme-app && urbex validate'
 cd ~/urbex-work/projects/acme-app && git add urbex.yaml && git commit -m "Add urbex manifest"
 ```
 
@@ -124,6 +136,7 @@ Forgejo is now your app's remote. Every push to `main` is built and
 deployed to staging within a few minutes:
 
 ```sh
+git remote rename origin upstream    # only if you cloned the app from elsewhere
 git remote add origin http://192.168.1.200:3000/urbex/acme-app.git
 git fetch origin && git branch -u origin/main
 git commit -am "Better greeting" && git push
@@ -168,12 +181,12 @@ and [the platform after a full loss](../cookbook.md#rebuild-the-platform-after-a
 ## Native tools
 
 Without the container, download `urbex` from the
-[release](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.0) - the
+[release](https://github.com/urbforge/urbex-cli/releases/tag/v0.3.2) - the
 archive for your system (Linux or macOS, amd64 or arm64), checked against
 `checksums.txt` - and set up what the container does for you:
 
 ```sh
-v=0.3.0 os=linux arch=amd64                                 # or darwin, arm64
+v=0.3.2 os=linux arch=amd64                                 # or darwin, arm64
 curl -fsSLO https://github.com/urbforge/urbex-cli/releases/download/v$v/urbex_${v}_${os}_${arch}.tar.gz
 curl -fsSL https://github.com/urbforge/urbex-cli/releases/download/v$v/checksums.txt | grep "_${os}_${arch}.tar.gz" | sha256sum -c   # macOS: shasum -a 256 -c
 tar xzf urbex_${v}_${os}_${arch}.tar.gz urbex && mv urbex ~/bin/
@@ -189,7 +202,7 @@ urbex bootstrap
 Then run the commands of steps 3 to 6 without `urbex-op '...'`, from
 your app's folder, wherever it is. Terraform, Ansible and sops must be
 on the `PATH` there, at the versions urbex-cli's
-[`mise.toml`](https://github.com/urbforge/urbex-cli/blob/v0.3.0/mise.toml)
+[`mise.toml`](https://github.com/urbforge/urbex-cli/blob/v0.3.2/mise.toml)
 pins: with mise, that is `mise use -g` for each tool, or a `mise.toml` in
 that folder. `urbex doctor` checks them.
 
@@ -198,9 +211,11 @@ in [urbex-cli's README](https://github.com/urbforge/urbex-cli#build--test).
 
 ## Configuration and secrets
 
-Configuration lives in the GitOps repo, per environment: edit
+Configuration is each service's `env` block in `urbex.yaml`, per
+environment: change it and run `urbex apply <env>`. A value of one
+environment only can be edited in the GitOps repo instead, in
 `environments/<env>/<project>/<service>/config.env` in
-`~/urbex-work/gitops`, commit and push, and Komodo redeploys the service.
+`~/urbex-work/gitops`: commit and push, and Komodo redeploys the service.
 Secrets go through the CLI, which encrypts them with the platform's age
 key. It reads the value on standard input, so set it from a shell in the
 container:

@@ -64,6 +64,8 @@ final version below; it is covered by the end to end test instead.
   provider with its HTTP healthcheck. A provider with neither an
   interface nor a healthcheck is refused by `urbex apply`, since a port
   that answers does not tell that the application can take calls.
+  *Amended (2026-12-30, urbforge/urbex-cli#232).* An application for which
+  it does declares `healthcheck: tcp`; its wait then connects to the port.
 - A provider is healthy once it has answered every probe, a quarter of a
   second apart, for 20 seconds. A single failed answer starts the window
   again. The address is resolved when a window starts and probed as it is

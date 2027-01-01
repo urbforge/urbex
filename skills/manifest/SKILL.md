@@ -49,7 +49,8 @@ skill.
    become `volumes`, `depends_on` becomes `uses`.
 3. **Check the conventions** of the runtimes in the reference
    (*Runtimes*): the service must listen on `$PORT`; with a `healthcheck`
-   the image needs `wget` or `curl` (Urbex's images have `wget`). If the code listens on
+   the image needs `wget` or `curl` (Urbex's images have `wget`), or a
+   shell alone for `healthcheck: tcp`. If the code listens on
    a fixed port, say so and propose reading `PORT`, or use that port.
 4. **Propose, don't ask.** Decide every value from the code and these
    defaults, and let the user correct them in step 6: the project name
@@ -63,7 +64,7 @@ skill.
    code leaves two real choices open.
 5. **Write it**, then validate:
    ```sh
-   urbex-op 'cd /work/projects/<project> && urbex init'     # or: urbex init, natively
+   urbex-op 'cd /work/projects/<project> && urbex validate'     # or: urbex validate, natively
    ```
    It lists every error. With no `urbex.yaml`, `urbex init --project
    <name>` writes a starter one; you can also write the file directly.
@@ -96,7 +97,9 @@ Read the reference's section before using each.
   for what Urbex doesn't create yet on the database, and tell the user.
 - **Order between applications**: `uses` also makes an application
   wait until what it uses is healthy. An application used by others needs
-  a `port` and a `healthcheck`, or an interface; `ready_within` (default
+  a `port` and a `healthcheck` - an HTTP path, or `tcp` for one that
+  speaks no HTTP or whose health path asks for credentials - or an
+  interface; `ready_within` (default
   `60s`) is how long it may take to be healthy.
 - **Data**: a named volume (`{ name: data, path: /data, size: 10Gi }`)
   survives redeploys and updates, is in Proxmox's backups, can grow but
@@ -121,7 +124,7 @@ Read the reference's section before using each.
 
 ## Changing one
 
-After editing, run `urbex init` to validate it, then tell the user which
+After editing, run `urbex validate`, then tell the user which
 command makes the change take effect, from the reference's table
 [What changes take effect how](${CLAUDE_PLUGIN_ROOT}/docs/reference/manifest.md#what-changes-take-effect-how).
 The ones that surprise:
@@ -130,8 +133,9 @@ The ones that surprise:
 - `version` of an application from an image: nothing by itself; `urbex
   deploy <env> --app <name> --update`, staging first, then `urbex
   promote`.
-- `env`: nothing, once the environment exists: edit its `config.env` in
-  the GitOps repo instead.
+- `env`: `urbex apply <env>`, and the service restarts. Run `urbex plan
+  <env>` first: it names the variables, and the ones edited by hand in
+  the GitOps repo's `config.env`, which are kept.
 - A removed service or application: `apply` refuses to delete an LXC with
   data unless `--delete-data`, and deletes the data with it. Ask the user
   first.

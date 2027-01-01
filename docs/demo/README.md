@@ -1,6 +1,6 @@
 # The README's demos
 
-The two GIFs at the top of the [README](../../README.md) show the app side
+The two GIFs linked from the [README](../../README.md) show the app side
 of Urbex's flow on a platform that is already there. `readme.gif` types
 the CLI: `urbex apply staging`, the app's public URL, `urbex release`,
 `urbex promote`, `urbex status`. `claude.gif` asks the same of Claude

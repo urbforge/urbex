@@ -255,7 +255,12 @@ urbex-op -w ~/urbex-work 'urbex discover --proxmox https://<node>:8006'
   (the name reserved for home networks).
 
 What it can't know is marked `FILL IN`: `cloudflare.access.emails`
-(propose `git config user.email`). Show the user the proposal, with a
+(propose `git config user.email`). The time zone it can't know either: it
+runs in a container, in UTC, so `timezone` is commented. Ask the user,
+proposing their machine's (`timedatectl show -p Timezone --value` on
+Linux, `readlink /etc/localtime` on macOS): the projects' services, the
+backups' schedule and Grafana use it, and changing it later restarts the
+services. Show the user the proposal, with a
 short line per value, and ask for one confirmation. Say explicitly the
 one thing no scan can check: **the address block must be outside the
 DHCP range and unused** (a device that's off looks free). Then write it,
@@ -263,7 +268,7 @@ fill in what they said, and check everything without creating anything:
 
 ```sh
 urbex-op -w ~/urbex-work 'urbex discover --proxmox https://<node>:8006 --write'
-# edit ~/urbex-work/gitops/urbex.platform.yaml: FILL IN, and what the user corrected
+# edit ~/urbex-work/gitops/urbex.platform.yaml: FILL IN, timezone, and what the user corrected
 urbex-op -w ~/urbex-work 'urbex doctor'
 urbex-op -w ~/urbex-work 'urbex bootstrap --dry-run'
 ```

@@ -8,6 +8,7 @@ the [cookbook](../cookbook.md).
 - [`urbex doctor`](#urbex-doctor)
 - [`urbex discover`](#urbex-discover)
 - [`urbex init`](#urbex-init)
+- [`urbex validate`](#urbex-validate)
 - [`urbex bootstrap`](#urbex-bootstrap)
 - [`urbex plan`](#urbex-plan)
 - [`urbex apply`](#urbex-apply)
@@ -58,7 +59,7 @@ Shared flags:
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--gitops-repo <dir>` | `$URBEX_GITOPS_REPO` | Local working copy of the GitOps repo. Required by every command but `init`. |
+| `--gitops-repo <dir>` | `$URBEX_GITOPS_REPO` | Local working copy of the GitOps repo. Required by every command but `init` and `validate`. |
 | `--file <path>` | `urbex.yaml` | The project's manifest. |
 
 ---
@@ -85,6 +86,18 @@ fails for no clear reason.
   [credentials](credentials.md#proxmox-api-token)), the storage holds
   container and VM disks, the LXC template is on the node, the bridge
   exists.
+- **dns**, once the platform exists (bootstrap stored Technitium's
+  token): Technitium, every LXC's only nameserver, asked at its address
+  on port 53 as the LXCs ask it - the forge's internal name
+  (`git.<zone>`, which must answer with the forge's address) and an
+  external one (`docker.io`, through its forwarders). When neither
+  answers, one `fail`, *technitium doesn't answer*: until it does, no
+  LXC resolves any name, and image pulls, `apt`, the forge, Komodo and
+  the applications fail; the fix says how to start it again. Otherwise
+  a line for each: a missing or wrong internal record (`urbex bootstrap`
+  registers them again), or forwarders that don't answer
+  (`dns.forwarders`, `proxmox.network.dnsServers`). Grafana alerts on
+  the same: [Technitium is not answering](../cookbook.md#technitium-is-not-answering).
 - **cloudflare**, with an account in the config: the token is active and
   sees the zone of `domain`.
 - **alerts**, with `observability.alerts` in the config: each channel's
@@ -110,12 +123,12 @@ fails for no clear reason.
     a layer is older than 36 hours (or it has none, 36 hours after the
     layer started backing it up); see [the backups
     alert](../cookbook.md#the-backups-alert).
-- **gitops**, with Komodo's keys: whether the `urbex-gitops` Procedure,
+- **gitops**, with Komodo's keys: whether the `urbex-deploy` Action,
   which deploys the pushes to the GitOps repo, runs on its webhook and
-  its schedule. `urbex apply` pauses it while it deploys its own Stacks,
-  and turns it back on when it ends, also on an error, Ctrl-C or a lost
-  SSH session. Only an apply killed outright (`kill -9`, the machine
-  going down) leaves it paused: a `warn`, fixed by `urbex bootstrap` or
+  its schedule. `urbex apply` and `urbex bootstrap` pause it while they
+  deploy their own Stacks, and turn it back on when they end, also on an
+  error, Ctrl-C or a lost SSH session. Only one killed outright (`kill
+  -9`, the machine going down) leaves it paused: a `warn`, fixed by `urbex bootstrap` or
   the next apply.
 - **project**, run in a project's folder (with `urbex.yaml`, or
   `--file`): whether `urbex.yaml` is committed in the git repository at
@@ -132,7 +145,7 @@ prints it. Each check is `ok`, `warn`, `fail` or `skip`; a check that
 isn't `ok` has its fix under it. On the lab:
 
 ```
-urbex 0.3.0 (commit 1a2b3c4, built 2026-11-20T10:00:00Z, linux/amd64)
+urbex 0.3.2 (commit 1a2b3c4, built 2026-11-20T10:00:00Z, linux/amd64)
 
 tools:
   ok    git                git version 2.47.3
@@ -260,14 +273,35 @@ urbex init [--file urbex.yaml] [--project <name>]
 ```
 
 Creates a starter manifest if `--file` doesn't exist (project name from
-`--project`, else the current directory's name); otherwise validates it
-against the [manifest schema](manifest.md) and lists every error. Touches
-nothing else and needs no credentials.
+`--project`, else the current directory's name); otherwise validates it,
+as [`urbex validate`](#urbex-validate) does. Touches nothing else and
+needs no credentials.
 
 ```sh
 urbex init --project acme-app   # Created urbex.yaml for project "acme-app".
 urbex init                      # urbex.yaml is valid.
 ```
+
+## `urbex validate`
+
+```
+urbex validate [--file urbex.yaml]
+```
+
+Checks the [manifest](manifest.md) as `urbex plan` does, as far as the
+file alone tells: the schema, and what the schema can't express, such as
+a service that uses one with no healthcheck. Lists every error and exits
+non-zero if there is any, also if the file is missing. Needs no
+credentials, platform, GitOps repo or network:
+[check urbex.yaml in CI](../cookbook.md#check-urbexyaml-in-ci).
+
+```
+urbex.yaml failed validation (1 error(s)):
+  - services api: uses worker, which has neither an interface nor a healthcheck: give worker a port and a healthcheck, so that api starts once worker is ready
+```
+
+If the project mounts shares, has a web frontend or runs in a VM, it ends
+with what only `urbex plan` can check, against the platform.
 
 ## `urbex bootstrap`
 
@@ -282,6 +316,14 @@ together. Run it once per platform; running it again is safe and is how
 the base services are updated. Its phases, what runs at the same time
 and how long each takes are drawn in [startup sequence](startup.md);
 `urbex status --progress` follows them live.
+
+On an existing platform, bootstrap pauses the `urbex-deploy` Action,
+which deploys the GitOps repo's pushes, before it touches the LXCs, as
+`urbex apply` does: it first waits for a run already in progress (up to
+20 minutes), and at the end - also on an error or Ctrl-C - turns the
+Action back on and runs it once. On a new platform it creates the
+Action paused. If Komodo doesn't answer when bootstrap starts, it
+warns and goes on.
 
 1. If `<dir>/urbex.platform.yaml` doesn't exist, writes a starter one and
    stops: edit it ([reference](platform-config.md)) and run again.
@@ -306,7 +348,8 @@ and how long each takes are drawn in [startup sequence](startup.md);
    they install, the LXCs of Keycloak, the observability stack and the
    tunnel pull, one at a time, the images of the Stacks Komodo deploys
    on them later.
-   Every LXC resolves through Technitium, then `dns.forwarders`.
+   Every LXC resolves through Technitium only; Technitium's own LXC
+   through itself, then `dns.forwarders`.
 6. Mints a Technitium API token (with the generated
    `URBEX_TECHNITIUM_ADMIN_PASSWORD`, which Ansible also set as
    Technitium's own admin password), creates the internal zone
@@ -318,8 +361,8 @@ and how long each takes are drawn in [startup sequence](startup.md);
    old one - see [ADR-0027](../decisions/0027-service-conventions.md).
 7. Platform setup: a Forgejo token, the org and its `gitops` repo; a Komodo
    API key, the onboarding key, Komodo's Forgejo git and registry accounts,
-   the `URBEX_*` Komodo variables, the `urbex-release` Action, the
-   `urbex-gitops` Procedure; `.sops.yaml`; commits and pushes the GitOps
+   the `URBEX_*` Komodo variables, the `urbex-release` and
+   `urbex-deploy` Actions, the `urbex-gitops` Procedure; `.sops.yaml`; commits and pushes the GitOps
    repo, and adds its webhook. Tokens and keys already in the credentials
    file are reused, not rotated.
    Then connects the other base LXCs to Komodo and has Komodo adopt
@@ -426,7 +469,11 @@ urbex plan <env> [--file urbex.yaml] [--gitops-repo <dir>] [--repo-dir .]
 Shows what `apply` would change in the infrastructure, without changing
 it: updates the GitOps repo from Forgejo, allocates (and records) a VMID and IP for each service's LXC in
 `<env>` if it has none, writes the project's Terraform files under
-`terraform/projects/<project>/<env>/`, and runs `terraform plan`.
+`terraform/projects/<project>/<env>/`, and runs `terraform plan`. Then it
+names, per service, the variables of `env` that `apply` will add, change
+and remove, those kept because they were edited by hand, and those a
+secret wins over - never their values
+([`config.env`](gitops-repo.md#configenv)).
 
 Before any Terraform command, `plan`, `apply`, and `destroy` drop from
 the Terraform state the LXCs that no longer exist on Proxmox (deleted by
@@ -489,7 +536,7 @@ usual times: [startup sequence](startup.md#urbex-apply-env);
    folder in the GitOps repo - and the web frontend's, if the manifest
    has one - declares their Komodo Stacks, commits and pushes. `apply`
    then deploys the Stacks itself, in order, so it pauses the
-   `urbex-gitops` Procedure, which deploys the GitOps repo's pushes,
+   `urbex-deploy` Action, which deploys the GitOps repo's pushes,
    until it ends: each Stack is deployed once. Each
    application from a published image that has no version in this
    environment yet is pinned in the same commit: its tag is resolved to
@@ -687,7 +734,8 @@ encrypted with SOPS for the platform's age key, decrypted only on the
 LXC when Komodo deploys.
 
 - `set` reads the value from standard input (all of it, minus one
-  trailing newline), adds or replaces `KEY`, commits, pushes, and asks
+  trailing newline; `$`, quotes and several lines reach the service as
+  they are), adds or replaces `KEY`, commits, pushes, and asks
   Komodo to reconcile: the service is redeployed with it.
 - `unset` removes `KEY` the same way.
 - `list` prints the names, one per line, then the secrets Urbex
@@ -1348,7 +1396,7 @@ version; a build from source says `dev`, the commit and its date, and
 
 ```
 $ urbex version
-urbex 0.3.0 (commit 1a2b3c4, built 2026-11-20T10:00:00Z, linux/amd64)
+urbex 0.3.2 (commit 1a2b3c4, built 2026-11-20T10:00:00Z, linux/amd64)
 $ urbex version              # built from a checkout
 urbex dev (commit 9df118e-dirty, committed 2026-11-16T17:38:34Z, linux/amd64)
 ```
@@ -1357,7 +1405,7 @@ urbex dev (commit 9df118e-dirty, committed 2026-11-16T17:38:34Z, linux/amd64)
 
 ```json
 {
-  "version": "0.3.0",
+  "version": "0.3.2",
   "commit": "1a2b3c4d5e6f...",
   "date": "2026-11-20T10:00:00Z",
   "go": "go1.26.5",

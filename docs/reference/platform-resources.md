@@ -31,7 +31,7 @@ in the same pool, with its own kernel ([ADR-0033](../decisions/0033-vm-for-keyct
 |---|---|
 | `urbex-gitea` | Forgejo 15 LTS (web, git, container registry; [ADR-0034](../decisions/0034-forgejo-lts-forge.md)) on `:3000`, SSH on `:2222`. The LXC keeps its name from when it ran Gitea. |
 | `urbex-komodo` | Komodo Core on `:9120`, its database (FerretDB on PostgreSQL), and a Periphery agent that is also the **builder** (server `urbex-komodo`). The Stack `urbex-build-cache` prunes the builds' cache there every `komodo.buildCache.every` (see [the platform config](platform-config.md)). |
-| `urbex-technitium` | Technitium DNS, web console on `:5380`. The only nameserver of every other LXC; its own LXC resolves through it, then the forwarders. |
+| `urbex-technitium` | Technitium DNS, web console on `:5380`. The only nameserver of every other LXC; its own LXC resolves through it, then the forwarders. One exception: Grafana's container falls back to the first forwarder, so that alerts reach their channels while Technitium is down ([ADR-0027](../decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)). |
 | `urbex-keycloak` | Keycloak on `:8080`, in production mode, from an image the Stack builds once for PostgreSQL; its PostgreSQL 17, reachable only by Keycloak (no port published), with its data on the volume `urbex_keycloak-db` ([ADR-0029](../decisions/0029-keycloak-production-postgresql.md)). |
 | `urbex-observability` | Prometheus `:9090` (receiving the agents' metrics by remote write), Loki `:3100`, Grafana `:3000` (admin / `grafanaAdminPassword`), with Loki and Prometheus as data sources and the *Urbex logs* and *Urbex resources* dashboards (folder *Urbex*), the reconciler's alerts (folder `urbex`, see [its runbook](../cookbook.md#the-reconciler-holds-applications-back)), the alerts on every LXC's disk and memory (same folder, see [their runbook](../cookbook.md#a-disk-is-filling-up-or-a-machine-is-running-out-of-memory)), and the backups' alerts (same folder, see [their runbook](../cookbook.md#the-backups-alert)). A change to their files recreates Grafana and Prometheus at the next `urbex bootstrap`. |
 | `urbex-tunnel` | `cloudflared`, the connector of the platform's Cloudflare Tunnel, with its token in `/opt/urbex/cloudflared.env`. |
@@ -63,7 +63,7 @@ their data is in Docker volumes on the LXC.
 | API token | `urbex-cli` (of `urbex-admin`) | `urbex bootstrap` | `urbex teardown` |
 | Organization | `<org>` | `urbex bootstrap` | `urbex teardown` |
 | GitOps repo | `<org>/gitops` | `urbex bootstrap` | `urbex teardown` |
-| GitOps webhook | on `<org>/gitops`, branch `main` → the `urbex-gitops` Procedure | `urbex bootstrap` | `urbex teardown` |
+| GitOps webhook | on `<org>/gitops`, branch `main` → the `urbex-deploy` Action | `urbex bootstrap` | `urbex teardown` |
 | Project repo | `<org>/<project>` | `urbex apply` (if missing) | by hand, or with Forgejo by `urbex teardown` |
 | Project webhook | on `<org>/<project>`, every push → the `urbex-release` Action | `urbex apply` | `urbex destroy` of the last environment |
 | Release tags | `vX.Y.Z` on `<org>/<project>` | `urbex release`, or you | - |
@@ -91,6 +91,7 @@ them up in Forgejo under the organization's *Packages* when they pile up.
 | Tags | `platform`, `app`, each project's name, `staging`, `prod` | `urbex bootstrap`, `urbex apply` | - |
 | Action | `urbex-release` | `urbex bootstrap` | `urbex teardown` |
 | Action | `urbex-reconcile`, every minute | `urbex bootstrap` | `urbex teardown` |
+| Action | `urbex-deploy`, on every push to the GitOps repo and every 15 minutes | `urbex bootstrap` | `urbex teardown` |
 | Procedure | `urbex-gitops` | `urbex bootstrap` | `urbex teardown` |
 | Builds | `<project>-<service>` | `urbex apply` | `urbex destroy` of the last environment |
 | Servers | `<project>-<service>-<env>` | the LXC's agent, with the onboarding key, during `urbex apply` | `urbex destroy <env>` |
@@ -104,7 +105,7 @@ lists filter the same way:
 
 | Resources | Tags |
 |---|---|
-| The base services' Servers, the builder, `urbex-release`, `urbex-reconcile`, `urbex-gitops` | `platform` |
+| The base services' Servers, the builder, `urbex-release`, `urbex-reconcile`, `urbex-deploy`, `urbex-gitops` | `platform` |
 | A project's Builds | `app`, `<project>` |
 | A project environment's Servers and Stacks (web frontend included) | `app`, `<project>`, `<env>` |
 
@@ -119,10 +120,14 @@ to:
 - **`main`** - runs the project's Builds at the pushed commit (images
   tagged with its short hash), then sets `VERSION` to that hash in every
   `version.env` of the project with `TRACK=main`, in one commit to the
-  GitOps repo, and runs `urbex-gitops`.
+  GitOps repo, and runs `urbex-deploy`. Before each build starts it
+  looks at `main` again: if `main` has moved on to another commit it
+  stops there, with success and a line in its log that names the newer
+  commit. So after several pushes in a row the build in progress ends,
+  then only the last commit is built.
 - **a `vX.Y.Z` tag** - for each service, copies the image of the tagged
   commit to the tag `X.Y.Z` in the registry; if `main` never built that
-  commit, builds it first.
+  commit, builds it first. A tag is never skipped.
 - **anything else** - does nothing.
 
 Runs can overlap - the webhook of a push and `urbex apply`, or pushes
@@ -134,7 +139,7 @@ or not.
 
 It reads Forgejo's address and token from the `URBEX_*` variables.
 `urbex release` and `urbex apply` also run it directly. Its source is
-`platform/komodo/release.ts` in `urbex-cli`.
+`platform/komodo/release.ts` in `urbex-cli`, with `release_logic.ts`.
 
 ### `urbex-reconcile` (Action)
 
@@ -166,11 +171,30 @@ Komodo runs it as its system user `Action`, an admin; see
 Its sources are `platform/komodo/reconcile.ts` and
 `reconcile_logic.ts` in `urbex-cli`.
 
+### `urbex-deploy` (Action)
+
+A TypeScript script that runs `urbex-gitops`, one run at a time. It runs
+on every push to the GitOps repo's `main` (webhook), every 15 minutes
+(schedule `0 */15 * * * *`), which catches anything a webhook missed, and
+when `urbex` or `urbex-release` ask for a deploy.
+
+- A run waits until `urbex-gitops` is idle and has been for 6 seconds:
+  Komodo keeps a repo it has read for a few seconds, and would miss a
+  commit pushed meanwhile.
+- A run that finds a later one leaves the deploy to it: that run deploys
+  the repo as it is then, with every commit before it. The variable
+  `URBEX_DEPLOY_LATEST` says which run is the last.
+- `urbex apply` and `urbex bootstrap` turn its webhook and schedule off
+  while they deploy.
+
+Its sources are `platform/komodo/deploy.ts` and `deploy_logic.ts` in
+`urbex-cli`.
+
 ### `urbex-gitops` (Procedure)
 
-One stage: *deploy if changed* on every Stack. Runs on every push to the
-GitOps repo's `main` (webhook) and every 15 minutes (schedule
-`0 */15 * * * *`).
+One stage: *deploy if changed* on every Stack. Only `urbex-deploy` runs
+it: its own webhook and schedule are off, because Komodo fails a run of a
+Procedure that is already running (*Resource is busy*).
 
 ### Builds
 
@@ -181,13 +205,34 @@ only (no `latest`, no auto-incremented version), build arg
 step writes Urbex's Dockerfile next to the sources; for `docker`, the
 build uses the project's. See [runtimes](manifest.md#runtimes).
 
+#### Builds' memory
+
+The steps of every build (`RUN` in the Dockerfile) share one memory
+limit: the memory of Komodo's LXC less 768 MiB, kept for Komodo and what
+runs next to it (half of it on an LXC under 1.5 GiB). With the LXC's
+default 2 GiB, the builds have **1280 MiB**, and no swap; the LXC's
+memory is [`resources.komodo.memory`](platform-config.md). A build that
+needs more fails, and Komodo keeps answering. If several services of a
+project build at the same time and one runs out of memory,
+`urbex-release` builds it once more, alone.
+
+The limit is the `MemoryMax` of the systemd slice `urbexbuild.slice` on
+`urbex-komodo`, which the service `urbex-build-limit` sets when the LXC
+starts and at each `urbex bootstrap`. `urbex-release` passes the slice to
+Docker (`--cgroup-parent`) for each build it starts; other extra
+arguments set by hand on a Build in Komodo stay.
+
+What to do when it isn't enough:
+[a build ran out of memory](../cookbook.md#a-build-ran-out-of-memory).
+
 ### Stacks
 
 Server `<project>-<service>-<env>`; repo `<org>/gitops` branch `main`;
 run directory `environments/<env>/<project>/<service>`; `version.env` as
 an env file and `config.env`, `secrets.sops.env` as config files - a
 change to any of the three, or to `compose.yaml`, redeploys the Stack.
-An application that provides or uses something also has `urbex.env` and
+A `runtime: java` application also has `urbex.defaults.env` as a config
+file. An application that provides or uses something also has `urbex.env` and
 `urbex.sops.env` as config files, and one that uses others has its
 service `wait` in `ignore_services`, so that the wait, which exits once
 its work is done, does not make the Stack look unhealthy.

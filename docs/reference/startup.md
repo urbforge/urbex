@@ -6,6 +6,8 @@ same time, and how long each phase usually takes. While one runs,
 live: the one running, how long the others took, and an estimate of
 what is left - see [`urbex status`](cli.md#urbex-status).
 
+<a href="../images/startup-sequence.png"><img src="../images/startup-sequence.png" width="768" alt="Bootstrap creates the shared platform services. Apply provisions the environment and deploys the desired version when one is set."></a>
+
 > **The times are indicative.** They were measured on the test Proxmox
 > node (a home lab server: one ZFS pool shared by every LXC, a home
 > internet connection) on 2026-10-16. Most of a bootstrap from scratch

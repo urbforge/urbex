@@ -10,8 +10,7 @@ in [`known-limitations.md`](known-limitations.md); the table below keeps
 only the gaps that matter for planning. Update both whenever a priority
 item gets implemented, or a new gap is discovered.
 
-As of this writing: 31 ADRs, 12 `urbex` CLI commands, 156 unit tests
-across 20 Go packages, and an end-to-end test (`e2e/run.sh`) in
+The CLI has unit tests and an end-to-end test (`e2e/run.sh`) in
 [`urbforge/urbex-cli`](https://github.com/urbforge/urbex-cli) that runs
 the real binary through a whole project lifecycle against Debian 13
 machines standing in for LXCs, with only Terraform and the Proxmox API
@@ -22,8 +21,8 @@ Proxmox VE 9.2 node, see [What has been validated](#what-has-been-validated).
 
 | Area | State |
 |---|---|
-| Distribution | Releases of `urbex-cli` ([v0.1.0](https://github.com/urbforge/urbex-cli/releases/tag/v0.1.0), a preview): `urbex` for Linux and macOS (amd64, arm64) with checksums and provenance, `urbex-op` and its image `ghcr.io/urbforge/urbex-op`; `urbex version`. Moving to a new release: [Upgrading](upgrading.md) |
-| App manifest (`urbex.yaml`) | Formal JSON Schema, typed Go decoding, `urbex init` scaffolds and validates |
+| Distribution | Releases of `urbex-cli` ([all of them](https://github.com/urbforge/urbex-cli/releases), previews while 0.x): `urbex` for Linux and macOS (amd64, arm64) with checksums and provenance, `urbex-op` and its image `ghcr.io/urbforge/urbex-op`; `urbex version`. Moving to a new release: [Upgrading](upgrading.md) |
+| App manifest (`urbex.yaml`) | Formal JSON Schema, typed Go decoding, `urbex init` scaffolds, `urbex validate` checks it without credentials, for CI |
 | Platform config (`urbex.platform.yaml`) | Scaffolded and validated by `urbex bootstrap` |
 | Credentials | Env vars, falling back to `~/.urbex/credentials.yaml`; never written to the GitOps repo |
 | Base-service provisioning | Terraform (5 fixed Debian 13 LXCs: Forgejo, Komodo, Technitium, Keycloak, observability; optional resource pool) + Ansible (Docker + each service's compose); idempotent, with a pre-flight check that aborts instead of adopting/duplicating an untracked container |
@@ -52,7 +51,7 @@ Proxmox VE 9.2 node, see [What has been validated](#what-has-been-validated).
 | **Cloudflare Quick Tunnel** | `cloudflare.quickTunnel: true`, without an account, exposes every `public: true` service on its own `https://*.trycloudflare.com` hostname: a `cloudflared` sidecar on the service's LXC, `urbex apply`/`urbex status` reading the hostname live from it. Not a production substitute for ADR-0022 ([ADR-0025](decisions/0025-cloudflare-quick-tunnel.md)) |
 | **Logs and resource monitoring** | A Grafana Alloy agent on every LXC - base services and project services - sends every container's logs to Loki, and the LXC's CPU, memory, disk and network and each container's CPU and memory to Prometheus, labelled `kind` (`platform`/`app`/`agent`, from the containers' `urbex.*` Docker labels), `service`, `host`, and `project`/`env` for apps; Grafana comes with both data sources and the *Urbex logs* and *Urbex resources* dashboards, and alerts when an LXC's disk or volume is filling up (85%, 95%) or its memory runs short (under 10% available), and sends the alerts to Telegram, Discord or a webhook with `observability.alerts` (`urbex doctor --test-alerts` tests them); `observability.logs: false` stops a project's logs ([ADR-0023](decisions/0023-service-logs-to-loki.md)) |
 | **Identity (Keycloak)** | A realm per project environment (`<project>-<env>`) with the services' roles and a public OIDC client per frontend; in staging a test user per role (`urbex users staging`) and a password-login client for tests; services with `auth.keycloak` get the issuer and keys ([ADR-0024](decisions/0024-keycloak-realm-per-environment.md)) |
-| **Internal DNS (Technitium)** | The platform's subdomain (`dns.zone`, default `<name>.<domain>`) with a name per platform service, created by `urbex bootstrap`; `urbex apply <env>` sets one per declared service at its LAN IP (`api.staging.acme-app.urbex.<domain>`), `urbex destroy <env>` removes them; every LXC resolves through Technitium only (its own LXC through itself, then the forwarders), which forwards other names to `dns.forwarders`; `urbex status` shows every internal name; services, image names, webhooks and tunnel routes reach each other by internal name, and project commands check the configured addresses against Technitium; independent of Cloudflare ([ADR-0027](decisions/0027-service-conventions.md)) |
+| **Internal DNS (Technitium)** | The platform's subdomain (`dns.zone`, default `<name>.<domain>`) with a name per platform service, created by `urbex bootstrap`; `urbex apply <env>` sets one per declared service at its LAN IP (`api.staging.acme-app.urbex.<domain>`), `urbex destroy <env>` removes them; every LXC resolves through Technitium only (its own LXC through itself, then the forwarders), which forwards other names to `dns.forwarders`; `urbex status` shows every internal name; `urbex doctor` checks that Technitium answers an internal and an external name, and Grafana alerts when it stops answering (*Technitium is not answering*, [runbook](cookbook.md#technitium-is-not-answering)), reaching its channels through the first forwarder, Grafana's container being the one exception to Technitium only; services, image names, webhooks and tunnel routes reach each other by internal name, and project commands check the configured addresses against Technitium; independent of Cloudflare ([ADR-0027](decisions/0027-service-conventions.md)) |
 | **Komodo** | Every LXC is a Komodo Server - the base services' too, for monitoring their containers - and Komodo's resources are tagged like Grafana: `platform`, or `app` + project (+ environment) |
 | **Endpoints** | `urbex status` lists every platform address (LAN and public) and where the logins are; `urbex status <env>` each service's |
 | **Running from a container** | `tools/operator/urbex-op` in urbex-cli: an image with urbex and its tools, run against a workspace folder |
@@ -74,13 +73,13 @@ Proxmox VE 9.2 node, see [What has been validated](#what-has-been-validated).
 | Frontend-only projects | A web frontend needs at least one service in the manifest | [0022](decisions/0022-cloudflare-tunnel-access-workers.md) |
 | Keycloak beyond projects | No `platform` realm (admin SSO), no confidential clients for service-to-service calls | [0008](decisions/0008-keycloak-scope.md), [0024](decisions/0024-keycloak-realm-per-environment.md) |
 | Terraform state encryption | State is plain JSON in the (private) GitOps repo, not SOPS-encrypted as designed | [0013](decisions/0013-terraform-state-in-gitops-repo.md) |
-| Service metrics, alerting | LXC resource metrics are collected, but not the services' own metrics (`observability.metrics` is ignored); no alerts beyond the reconciler's and the LXCs' disk and memory (the Proxmox node's memory and storages with the optional monitoring token; not a VM's); Loki has no retention | [0023](decisions/0023-service-logs-to-loki.md) |
+| Service metrics, alerting | LXC resource metrics are collected, but not the services' own metrics (`observability.metrics` is ignored); no alerts beyond the reconciler's, Technitium's and the LXCs' disk and memory (the Proxmox node's memory and storages with the optional monitoring token; not a VM's); Loki has no retention | [0023](decisions/0023-service-logs-to-loki.md) |
 | Mobile frontend deploy | `frontend.type: mobile` (Firebase) is validated, not deployed | - |
 | Fleet-wide status | `urbex status` is scoped to one project+environment at a time; Komodo's UI is the cross-project view | - |
-| Per-project Proxmox isolation | New projects should get their own resource pool, a group for their users with minimal permissions, and dedicated technical users; today every LXC goes in the platform-wide `proxmox.pool`, managed with the operator's token | [roadmap](roadmap.md) |
+| Per-project Proxmox isolation | New projects should get their own resource pool, a group for their users with minimal permissions, and dedicated technical users; today every LXC goes in the platform-wide `proxmox.pool`, managed with the operator's token | [roadmap, 0.6](roadmap.md#06--security-and-email) |
 | Cross-machine concurrency guard | Two machines applying against copies of the same GitOps repo can silently conflict | [0013](decisions/0013-terraform-state-in-gitops-repo.md) |
 | Cloud providers beyond Proxmox (Azure, GCP, AWS) | Not started - v2+ by design | [roadmap](roadmap.md) |
-| Git servers beyond Forgejo (GitHub, GitLab) | Not started - v2+ by design | [roadmap](roadmap.md) |
+| Git servers beyond Forgejo (GitHub, GitLab) | Not started. GitHub, as an alternative to Forgejo, starts with an ADR ([urbex#153](https://github.com/urbforge/urbex/issues/153)); GitLab is v2+ by design | [roadmap](roadmap.md) |
 | Vault secrets backend | Not started - v2+ by design | [0011](decisions/0011-secrets-sops-age.md) |
 
 ## What has been validated
@@ -248,8 +247,9 @@ CPU formula had to change: inside an LXC the idle counter undercounts
 (`1 - idle` showed 60-80% on idle LXCs, Proxmox 1-6%), so CPU is the
 busy time over the CPUs. The platform was run from `urbex-op` too. Keycloak wrote nothing after starting, so it
 seemed missing from Loki: it now logs every HTTP request and user events
-(logins, failed logins), which needed Keycloak 26.1+ (pinned to 26.7.5, now
-26.8.2 for the Java4Shell fix, urbforge/urbex-cli#130);
+(logins, failed logins), which needed Keycloak 26.1+ (pinned to 26.7.5,
+then 26.8.2 for the Java4Shell fix, urbforge/urbex-cli#130, now 26.8.3 for
+a brokered-login bypass and other security fixes, urbforge/urbex-cli#217);
 upgrading its development database from 26.0 failed on the database
 credentials until urbex pinned them.
 
@@ -308,8 +308,7 @@ Roughly in the order that makes each subsequent item worth doing.
 
 ### P4 - v2+ scope (deliberately deferred)
 
-14. Cloud providers beyond Proxmox, Git servers beyond Forgejo (and
-    ghcr.io as registry), CI/CD beyond Komodo (GitHub Actions, ArgoCD),
+14. Cloud providers beyond Proxmox, GitLab as Git server, CI/CD beyond Komodo (GitHub Actions, ArgoCD),
     Kubernetes as orchestrator, Vault -
     already scoped for later in [`roadmap.md`](roadmap.md); no urgency
     while v1 itself is incomplete.

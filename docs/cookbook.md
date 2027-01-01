@@ -38,6 +38,7 @@ copy of the GitOps repo.
 **Shape of a project**
 
 - [Add a service](#add-a-service)
+- [Check urbex.yaml in CI](#check-urbexyaml-in-ci)
 - [Keep applications from images up to date](#keep-applications-from-images-up-to-date)
 - [Use your own Dockerfile](#use-your-own-dockerfile)
 - [Several services in one repo](#several-services-in-one-repo)
@@ -50,7 +51,9 @@ copy of the GitOps repo.
 - [Mount a NAS share](#mount-a-nas-share)
 - [Give an application a device of the node](#give-an-application-a-device-of-the-node)
 - [Link a database to the applications that use it](#link-a-database-to-the-applications-that-use-it)
+- [Upgrade PostgreSQL to a new major version](#upgrade-postgresql-to-a-new-major-version)
 - [Run a home lab app from its image](#run-a-home-lab-app-from-its-image)
+- [Run Jellyfin with a NAS](#run-jellyfin-with-a-nas)
 - [Run a stack of linked apps: Paperless-ngx with PostgreSQL and Redis](#run-a-stack-of-linked-apps-paperless-ngx-with-postgresql-and-redis)
 - [Run a distributed stack: the *arr stack with Jellyfin and a NAS](#run-a-distributed-stack-the-arr-stack-with-jellyfin-and-a-nas)
 - [Several projects on one platform](#several-projects-on-one-platform)
@@ -77,6 +80,7 @@ copy of the GitOps repo.
 - [Bootstrap was interrupted](#bootstrap-was-interrupted)
 - [Ansible refuses an LXC: host key changed](#ansible-refuses-an-lxc-host-key-changed)
 - [The LXCs can't resolve names](#the-lxcs-cant-resolve-names)
+- [Technitium is not answering](#technitium-is-not-answering)
 - [Drive Urbex from an LLM agent](#drive-urbex-from-an-llm-agent)
 - [Known limitations and workarounds](#known-limitations-and-workarounds)
 
@@ -345,8 +349,18 @@ them the role.
 
 ## Change configuration
 
-Each environment's non-secret configuration is a dotenv file in the
-GitOps repo:
+Change the service's `env` block in `urbex.yaml`, then:
+
+```sh
+urbex plan staging    # names the variables added, changed and removed
+urbex apply staging   # the service restarts with them
+```
+
+`apply` takes `env` from the `urbex.yaml` you have, so before
+`urbex apply prod` check out what production should be configured with.
+
+For a value that belongs to one environment and not to the project, edit
+the service's `config.env` in the GitOps repo instead:
 
 ```sh
 cd $URBEX_GITOPS_REPO && git pull
@@ -354,13 +368,9 @@ $EDITOR environments/staging/acme-app/api/config.env
 git commit -am "acme-app staging: enable the new checkout" && git push
 ```
 
-Komodo redeploys the service with it. `urbex.yaml`'s `env` block only
-provides the first version of this file, when the environment is created;
-editing it later changes nothing.
-
-> ⚠️ Komodo can miss a push that lands within a few seconds of another
-> one (it caches the repo briefly). It catches up within 15 minutes; see
-> [A push didn't deploy](#a-push-didnt-deploy) to do it right away.
+Komodo redeploys the service with it. A value edited there wins over
+`urbex.yaml` and is kept by later applies, which name it; how to go back:
+[`config.env`](reference/gitops-repo.md#configenv).
 
 ## Add, rotate, or remove a secret
 
@@ -376,6 +386,13 @@ encrypted with SOPS for the platform's age key into
 the service is redeployed with the new value in its environment. Needs
 `sops` and `URBEX_AGE_KEY`.
 
+The service gets the value exactly as it is, `$`, `#` and quotes
+included. A file with several lines works too:
+
+```sh
+urbex secret set prod api TLS_KEY < tls.key
+```
+
 Secrets are per environment: setting one in staging doesn't set it in
 prod.
 
@@ -390,6 +407,10 @@ cd $URBEX_GITOPS_REPO && git pull
 sops environments/prod/acme-app/api/secrets.sops.env    # opens the decrypted file in $EDITOR
 git commit -am "acme-app prod: rotate DB_PASSWORD" && git push
 ```
+
+Write each secret as `KEY=value`, with no spaces around `KEY` and no
+quotes: the service would get the quotes too. For a value with several
+lines use `urbex secret set`.
 
 A service with no secrets has a placeholder file (a comment, not
 encrypted); `urbex secret set` replaces it. Don't delete the file - the
@@ -416,6 +437,40 @@ urbex apply staging      # a new LXC, Build, folder, and Stack for the worker
 The other services are untouched. Staging then runs the worker built from
 `main`. For prod, `urbex apply prod`, then release and promote as usual -
 releases made before the worker existed have no image for it.
+
+## Check urbex.yaml in CI
+
+`urbex validate` lists every error `urbex plan` would find in
+`urbex.yaml` itself, and exits non-zero. It needs no credentials, no
+platform and no network, so a pull request with a wrong file can fail
+before it is merged - on Forgejo or on the forge you mirror from. On
+GitHub, `.github/workflows/urbex.yml`:
+
+```yaml
+name: urbex.yaml
+on:
+  pull_request:
+    paths: [urbex.yaml]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: urbex validate
+        shell: bash
+        run: |
+          url=https://github.com/urbforge/urbex-cli/releases/download/v0.3.2
+          file=urbex_${url##*/v}_linux_amd64.tar.gz
+          curl -fsSLO "$url/$file"
+          curl -fsSL "$url/checksums.txt" | grep " $file\$" | sha256sum -c
+          tar xzf "$file" -C /tmp urbex
+          /tmp/urbex validate
+```
+
+Use the version of `urbex` you deploy with: a newer one can accept what
+yours refuses. What depends on the platform - its shares, Cloudflare for
+a web frontend, the VMs' image - is still checked by `urbex plan`;
+`validate` says so when the project uses them.
 
 ## Keep applications from images up to date
 
@@ -454,7 +509,9 @@ services:
 ```
 
 The container gets `PORT` set to `port`; a healthcheck runs `wget`, or
-`curl`, inside the container, so the image needs one of them.
+`curl`, inside the container, so the image needs one of them. With
+`healthcheck: tcp`, healthy once something listens on the port, a shell
+is enough.
 
 ## Several services in one repo
 
@@ -493,13 +550,13 @@ services:
 ```
 
 ```sh
-urbex plan prod      # read the plan: a disk change may replace the LXC
+urbex plan prod
 urbex apply prod
 ```
 
-CPU and memory change in place; growing a disk usually does too, but
-read the plan. If the LXC is replaced, `apply` redeploys onto it. An LXC
-with named volumes is never replaced: `apply` refuses the change.
+All three change in place. A disk only grows: with a smaller
+`resources.disk` the machine keeps the size it has, and `plan` and
+`apply` say so. A disk you made larger in Proxmox stays that size too.
 
 ## Run an application in a VM
 
@@ -1194,6 +1251,54 @@ newer, `urbex deploy prod --app vaultwarden --version <tag>` runs it
 Secrets such as an admin token go in with `urbex secret`
 ([add a secret](#add-rotate-or-remove-a-secret)), never in `env`.
 
+## Run Jellyfin with a NAS
+
+Run one Jellyfin server on the LAN. Jellyfin keeps its settings and library
+index in a persistent volume at `/config` and reads media from the NAS at
+`/media`. This recipe awaits verification on a physical Proxmox node.
+
+1. On an [installed Urbex platform](getting-started/with-the-cli.md),
+   [mount the NAS share](#mount-a-nas-share) on the node and declare it as
+   `media` in `urbex.platform.yaml`. Choose a folder with a media file
+   Jellyfin can read.
+2. Save this manifest as `urbex.yaml` in `~/urbex-work/projects/media` on your
+   workstation and commit it to Git.
+
+```yaml
+apiVersion: urbex/v1
+project: media
+environments: [prod]
+services:
+  - name: jellyfin
+    image: docker.io/jellyfin/jellyfin
+    version: "10.10.7"
+    port: 8096
+    healthcheck: /health
+    resources: { cpu: 2, memory: 4Gi }
+    volumes:
+      - { name: config, path: /config, size: 5Gi }
+      - { share: media, path: /media, readOnly: true }
+```
+
+3. Apply the manifest from your workstation with the operator wrapper.
+
+   ```sh
+   urbex-op 'cd /work/projects/media && urbex apply prod'
+   ```
+
+   On first use, Urbex prints a `pct set` command for this container. Run
+   that command as root on the Proxmox node to attach the share read-only,
+   then repeat the apply command on your workstation.
+4. Look up Jellyfin’s LAN address.
+
+   ```sh
+   urbex-op 'cd /work/projects/media && urbex status prod'
+   ```
+
+   Open the address on port 8096, complete Jellyfin’s setup and add a library
+   with `/media` as its folder. Scan the library and play a file to verify
+   the server can read the NAS.
+
 ## Run a stack of linked apps: Paperless-ngx with PostgreSQL and Redis
 
 Apps that work together are **one stack**: the applications of one
@@ -1223,6 +1328,7 @@ services:
     image: docker.io/valkey/valkey
     version: "8"
     port: 6379
+    healthcheck: tcp             # it speaks no HTTP: ready once its port answers
     volumes:
       - { name: data, path: /data, size: 1Gi }
 
@@ -1232,7 +1338,7 @@ services:
     port: 8000
     healthcheck: /
     ready_within: 3m
-    uses: [db]
+    uses: [db, broker]
     resources: { memory: 2Gi }
     volumes:
       - { name: data, path: /usr/src/paperless/data, size: 2Gi }
@@ -1243,19 +1349,15 @@ services:
         PAPERLESS_DBNAME: ${db.database}
         PAPERLESS_DBUSER: ${db.user}
         PAPERLESS_DBPASS: ${db.password}
-        PAPERLESS_REDIS: redis://broker.docs.urbex.example.com:6379   # its internal name, in your zone
+        PAPERLESS_REDIS: redis://${broker.host}:${broker.port}
 ```
 
 - `db` is a `postgres` provider: `paperless` gets a role and a schema of
   its own, and the connection in `${db.*}`, which the image's own
   variables read. The password stays encrypted in the GitOps repo.
-- `broker` isn't in `uses`: an application others use needs a
-  `healthcheck`, which is an HTTP path, and Valkey speaks no HTTP. So
-  `paperless` reaches it by its internal name
-  (`<app>.<project>.<zone>` in production, `<app>.staging.<project>.<zone>` in staging, as `urbex status` shows it) and isn't
-  held back until it answers; Paperless retries on its own. A check for
-  services that aren't HTTP is in the
-  [known limitations](known-limitations.md#projects-and-deploys).
+- `broker` is Valkey, which speaks no HTTP: `healthcheck: tcp` says it is
+  ready once its port answers, so `paperless` can use it, and starts
+  after it. `${broker.host}` is its internal name.
 - Each application runs in its own LXC, by default; they reach each other
   by internal name.
 
@@ -1353,9 +1455,10 @@ services:
   (1000 by default). With the NAS squashing every user to 100000, as the
   share recipe sets it, they all write as that user; files they create
   are readable by the others.
-- **Hardware transcoding** (a GPU passed to Jellyfin) isn't supported yet:
-  Jellyfin transcodes on the CPU, so give it the cores
-  ([known limitations](known-limitations.md#projects-and-deploys)).
+- **Hardware transcoding**: as written, Jellyfin transcodes on the CPU, so
+  give it the cores. To use the node's GPU, add
+  `devices: [/dev/dri/renderD128]` and pass it to the LXC
+  ([give an application a device](#give-an-application-a-device-of-the-node)).
 - These apps stay on the LAN and the VPN; put one on the internet with
   `public: true` only if its own login is enough.
 
@@ -1556,7 +1659,7 @@ the first time. It works on a **workspace**: one folder with the
 credentials, the SSH and age keys, the GitOps repo and your projects.
 
 ```sh
-curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.3.0/urbex-op
+curl -fsSLo ~/bin/urbex-op https://github.com/urbforge/urbex-cli/releases/download/v0.3.2/urbex-op
 chmod +x ~/bin/urbex-op
 urbex-op -w ~/urbex-work init      # SSH key, age key, folders
 urbex-op -w ~/urbex-work set proxmoxToken   # stored in the workspace (or export URBEX_PROXMOX_TOKEN)
@@ -1588,17 +1691,17 @@ GitOps repo `/work/gitops`). Details in `tools/operator/README.md`.
 
 ## A push didn't deploy
 
-Komodo deploys on the GitOps repo's webhook - but it caches a repo for a
-few seconds after reading it, so a push that lands right after another
-can go unnoticed until the scheduled run, at most 15 minutes later. To
-deploy now, run the `urbex-gitops` Procedure in Komodo's UI, or:
+Komodo deploys on the GitOps repo's webhook, one deploy at a time:
+pushes made close together are deployed by one run, or by one after the
+other, and the last commit ends up running. First look at Komodo →
+Actions → `urbex-deploy`: a run in progress may be waiting for a deploy
+to end. A push whose webhook got lost is deployed by the scheduled run,
+at most 15 minutes later. To deploy now, run the `urbex-deploy` Action in
+Komodo's UI, or:
 
 ```sh
 urbex deploy staging --follow-main      # or: urbex deploy <env> --version <its version>
 ```
-
-The `urbex` commands themselves account for this; it only concerns pushes
-made by hand.
 
 ## Pull from Docker Hub through a cache
 
@@ -1642,7 +1745,8 @@ cached.
   update (pull, `docker compose up`); the container's own logs are on the
   Stack page.
 - `urbex deploy`, `promote`, `release` and `apply` wait for the result and
-  print the failing step when they can.
+  print the failing step when they can. For a failed build, `urbex apply`
+  prints the end of its log.
 
 Common causes: the build fails (the Dockerfile, or the conventions of a
 [runtime](reference/manifest.md#runtimes)); the service doesn't listen
@@ -1653,6 +1757,31 @@ To redo a release whose Action run failed, delete the tag in Forgejo and
 create it again (`urbex release --version <same> --ref <commit>`). A tag
 pushed while `main` is still building that commit is fine: runs of the
 Action queue up.
+
+### A build ran out of memory
+
+The builds have the memory of Komodo's LXC less 768 MiB: 1280 MiB by
+default ([how it works](reference/platform-resources.md#builds-memory)).
+A build that needs more fails with `cannot allocate memory` or
+`exit code: 137`, and `urbex apply` says that it ran out of memory.
+
+- **Make the build need less.** Under Docker in an LXC, a JVM or Node
+  sees the Proxmox node's memory, not the builds' limit, and takes more
+  than it can have: set its size in the Dockerfile. For Maven,
+  `ENV MAVEN_OPTS="-Xmx768m"`; for Gradle, `org.gradle.jvmargs=-Xmx512m`
+  and `kotlin.compiler.execution.strategy=in-process` in
+  `gradle.properties` (no second JVM for Kotlin); for Node,
+  `ENV NODE_OPTIONS="--max-old-space-size=768"`.
+- **Give Komodo's LXC more memory**, in `urbex.platform.yaml`:
+
+  ```yaml
+  resources:
+    komodo:
+      memory: 4Gi
+  ```
+
+  Then run `urbex bootstrap`: the LXC gets it without a restart, and the
+  builds have 3328 MiB.
 
 ## The reconciler holds applications back
 
@@ -1862,6 +1991,10 @@ With `observability.alerts`, Urbex owns Grafana's notification policies
 point or policy added by hand in Grafana's UI is not used. Without it,
 Urbex leaves them alone.
 
+Grafana reaches the channels even while Technitium, the LXCs' only
+nameserver, is down: its container alone falls back to the first
+forwarder ([Technitium is not answering](#technitium-is-not-answering)).
+
 ## An LXC was recreated
 
 When an LXC is destroyed and created again under the same name - `urbex
@@ -1902,8 +2035,9 @@ If you don't, find out first: that is what the check is for.
 
 Symptom: `bootstrap` or `apply` fails in Ansible with `Failed to update
 apt cache`, while the LXCs can ping the internet. The LXCs resolve
-through Technitium, then `proxmox.network.dnsServers` - the gateway when
-unset - and Technitium forwards to the same servers: if the gateway
+through Technitium only, which forwards public names to
+`dns.forwarders` - by default `proxmox.network.dnsServers`, or the
+gateway when unset: if the gateway
 doesn't answer DNS, or the servers listed aren't reachable from the LXCs
 (Tailscale's MagicDNS, `100.100.100.100`, say), nothing resolves.
 Give them a resolver on the LAN in `urbex.platform.yaml`:
@@ -1916,6 +2050,60 @@ proxmox:
 
 and run `urbex bootstrap` (or `urbex apply <env>`) again: Terraform
 updates the LXCs and Ansible picks up where it stopped.
+
+## Technitium is not answering
+
+Grafana's alert "Technitium is not answering" (folder `urbex`, group
+`urbex-dns`, `critical`) means that for three minutes Technitium has
+answered neither the forge's internal name nor an external one.
+Technitium is every LXC's only nameserver
+([ADR-0027](decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)): until
+it answers, no machine resolves any name, internal or external, and
+image pulls, `apt`, the forge, Komodo and the applications all fail at
+once. `urbex doctor` says the same, from your machine:
+
+```
+dns:
+  fail  technitium         doesn't answer at 192.168.1.202:53 (git.urbex.example.com: read udp 192.168.1.30:54670->192.168.1.202:53: i/o timeout). It is every LXC's only nameserver: until it answers, no machine resolves any name, and image pulls, apt, the forge, Komodo and the applications fail
+                           -> 'urbex status' shows its LXC, urbex-technitium: start it in Proxmox if it is stopped; if it runs, on the LXC as root: 'cd /opt/urbex && docker compose ps', then 'docker compose up -d'
+```
+
+and, once it answers:
+
+```
+dns:
+  ok    internal names     git.urbex.example.com -> 192.168.1.200, through Technitium (192.168.1.202)
+  ok    external names     docker.io resolves through Technitium's forwarders
+```
+
+Start it again: `urbex status` shows its LXC, `urbex-technitium`. If
+the LXC is stopped, start it in Proxmox (`pct start <vmid>` on the
+node, as root). If it runs, on the LXC as root:
+
+```sh
+cd /opt/urbex && docker compose ps     # is the technitium container up?
+docker compose up -d                   # start it
+docker compose logs --tail 50          # why it stopped
+```
+
+The alert fires about four minutes after Technitium stops answering,
+and resolves within a minute of it answering again.
+
+`blackbox-exporter`, in the observability Stack, asks Technitium for
+the two names every 30 seconds, and Prometheus reads it inside the
+Stack, without going through Technitium. When only one name fails - a
+record, or the forwarders - there is no alert: `urbex doctor` tells
+them apart.
+
+Grafana itself asks a forwarder (`dns.forwarders`, else
+`proxmox.network.dnsServers` or the gateway) when Technitium doesn't
+answer, so the alert still reaches Telegram, Discord or the webhook.
+It is the one exception to "Technitium only"
+([ADR-0027](decisions/0027-service-conventions.md#internal-dns-the-platforms-subdomain-technitium-as-resolver)):
+the forwarder is given to Docker, whose resolver asks it only when
+Technitium doesn't answer, and the container sees only that resolver,
+so the musl race that made Technitium the only nameserver doesn't
+apply.
 
 ## Drive Urbex from an LLM agent
 

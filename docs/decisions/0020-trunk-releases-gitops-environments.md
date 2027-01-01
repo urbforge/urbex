@@ -11,7 +11,10 @@ push to `main` is built, staging follows `main`, and a release retags
 the image `main` built instead of building it again. Refined by
 [ADR-0028](0028-application-model.md): applications from
 published images, pinned by digest in `version.env`, promoted with their
-stack; stacks with a single environment.
+stack; stacks with a single environment. Amended for
+[urbforge/urbex-cli#230](https://github.com/urbforge/urbex-cli/issues/230):
+`urbex.yaml`'s `env` reaches an existing environment too, no longer only
+a new one (see `config.env` below).
 
 ## Context
 
@@ -71,9 +74,18 @@ environments/
 - `version.env` is the **only** thing that decides what an environment
   runs. Deploying, promoting, and rolling back are all a commit that
   changes it.
-- `config.env` is the environment's configuration and lives here, not in
-  the project repo. `urbex.yaml`'s `env.<environment>` block only seeds
-  it the first time; afterwards the GitOps repo is authoritative.
+- `config.env` is the environment's configuration, the one file the
+  service reads. `urbex apply` brings the changes of `urbex.yaml`'s
+  `env.<environment>` block to it: variables added, changed, removed.
+  What is edited here by hand wins, and stays until it is undone here.
+  To tell the two apart, `urbex.applied.env` next to it records the
+  variables Urbex last took from `urbex.yaml`; a value that differs from
+  the record was edited by hand. (Until 0.3.2 the block only seeded
+  `config.env` once, and a later change to it was ignored without a
+  word.) A generated file, with `config.env` on top for the hand edits,
+  was the alternative: compose would have to load it, and an older
+  `urbex`, which rewrites the compose file, would drop it and with it
+  the service's configuration. An older `urbex` ignores the record.
 - `secrets.sops.env` is a dotenv file encrypted with SOPS for the
   platform's age key ([ADR-0011](0011-secrets-sops-age.md)), whose public
   half is in `.sops.yaml` at the root of the GitOps repo. The file always
@@ -139,8 +151,11 @@ through a pull request on the GitOps repo, has the same effect.
   automatic bump of staging's `version.env`).
 - A project's first deploy needs a release: `urbex apply` creates an
   environment that is empty until a version is set.
-- The manifest's `env` block stops being authoritative after the first
-  apply; changing it later has no effect on an existing environment.
+- `urbex apply` gives an environment the `env` of the `urbex.yaml` it is
+  run with, as it does ports and resources, even if the environment runs
+  an older release: `urbex plan` names the variables first. `urbex
+  deploy` and `urbex promote` don't bring them: a rollback, often made
+  when production is broken, changes the version alone.
 - Every project LXC's Periphery needs `sops` and the age private key.
   The key, until now a required-but-unused credential, becomes
   load-bearing: losing it means re-encrypting every secret.
