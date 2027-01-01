@@ -2,13 +2,14 @@
 
 ## Status
 
-Proposed. Teg and Stefano decided the principle on 2026-10-09: `urbex
-bootstrap` and `urbex apply` become one command, `urbex apply`, which
-creates whatever is missing
+Accepted (2027-01-01, by Teg and Stefano). They decided the principle on
+2026-10-09: `urbex bootstrap` and `urbex apply` become one command,
+`urbex apply`, which creates whatever is missing
 ([urbforge/urbex#17](https://github.com/urbforge/urbex/issues/17)). This
-ADR proposes how. It amends [ADR-0006](0006-bootstrap-command.md): the
+ADR decides how. It amends [ADR-0006](0006-bootstrap-command.md): the
 two modes stay, the command changes. The implementation is
-[urbforge/urbex-cli#25](https://github.com/urbforge/urbex-cli/issues/25).
+[urbforge/urbex-cli#25](https://github.com/urbforge/urbex-cli/issues/25),
+planned for [1.1](../roadmap.md#11--team-operations).
 
 ## Context
 
@@ -59,7 +60,7 @@ run; a second run changes nothing.
 
   `apply <env>` skips the platform when the fingerprint matches and the
   forge, Komodo and Technitium answer. It prints one line -
-  `platform: up to date (urbex 0.4.0, urbex.platform.yaml unchanged)` -
+  `platform: up to date (urbex 1.1.0, urbex.platform.yaml unchanged)` -
   and adds no noticeable time.
 - **A platform changed by hand** (an LXC removed, a service
   misconfigured) isn't in the fingerprint. `urbex apply` with no
@@ -85,9 +86,9 @@ urbex-op 'cd projects/acme && urbex apply staging'        # the platform, then s
 
 - `init --platform` writes `discover`'s proposal (the node, the LAN, a
   free block of addresses, Cloudflare's zones), never over an existing
-  file. With an existing file it validates it, as `urbex init` does for
-  `urbex.yaml`. Without a token or a reachable node it writes the
-  commented template that `bootstrap` scaffolds today.
+  file. With an existing file it validates it, as `urbex init` and
+  `urbex validate` do for `urbex.yaml`. Without a token or a reachable
+  node it writes the commented template that `bootstrap` scaffolds today.
 - `urbex discover` becomes read-only again: `--write` stays one release
   as an alias of `init --platform`, then goes.
 - `apply` without `urbex.platform.yaml` refuses before creating
@@ -113,7 +114,7 @@ Alternatives:
 |---|---|
 | `urbex apply` | The platform only, always the full converge. Runs anywhere, without `urbex.yaml`. The upgrade step after a new CLI. |
 | `urbex apply <env>` | The platform if missing or changed (point 1), then `<env>` of the project in `--file`. |
-| `urbex plan` | What `urbex apply` would do: create or converge, and why (the fingerprint's differences, e.g. `urbex 0.3.0 -> 0.4.0`, `urbex.platform.yaml changed`), and `terraform plan` of the platform's machines. |
+| `urbex plan` | What `urbex apply` would do: create or converge, and why (the fingerprint's differences, e.g. `urbex 1.0.0 -> 1.1.0`, `urbex.platform.yaml changed`), and `terraform plan` of the platform's machines. |
 | `urbex plan <env>` | The same platform line, then the environment's plan as today. |
 
 Ansible's changes are not previewed, as today. `bootstrap --dry-run`
@@ -146,9 +147,11 @@ Alternatives:
     restoring each one.
 - The next minor release removes it. The docs, the plugin's skills and
   the e2e move to `urbex apply` in the first one.
-- Alternative: **remove it at once**. Before 1.0 that is allowed, but
-  `docs/upgrading.md`, the plugin and users' scripts say `urbex
-  bootstrap`, and an upgrade is exactly when an old command is typed.
+- Alternative: **remove it at once**. What
+  [1.0 promises](../roadmap.md#10--production-ready) covers the two
+  files, not the commands, so that is allowed, but `docs/upgrading.md`,
+  the plugin and users' scripts say `urbex bootstrap`, and an upgrade is
+  exactly when an old command is typed.
 
 ### 5. `teardown` and `destroy` follow the same model
 
@@ -163,7 +166,7 @@ Alternatives:
 Alternative: **keep `teardown`** as a separate verb. Deleting the
 platform deletes every project's repo and images on the forge, and a
 word of its own is a guard. `--platform`, the refusal while environments
-exist and `--yes` are the guards in the proposal.
+exist and `--yes` are the guards instead.
 
 ### 6. Events stay imperative
 
@@ -199,7 +202,7 @@ and is left to it.
 
 ## Consequences
 
-- urbforge/urbex-cli#25 is updated with these decisions, once accepted:
+- urbforge/urbex-cli#25 implements these decisions:
   - `apply` and `plan` with an optional environment, the fingerprint
     in `state/platform/applied.yaml`;
   - `init --platform`, `apply --restore/--config/--at`, `destroy
