@@ -9,7 +9,9 @@ Accepted (2027-01-01, by Teg and Stefano). They decided the principle on
 ADR decides how. It amends [ADR-0006](0006-bootstrap-command.md): the
 two modes stay, the command changes. The implementation is
 [urbforge/urbex-cli#25](https://github.com/urbforge/urbex-cli/issues/25),
-planned for [1.1](../roadmap.md#11--team-operations).
+planned for [1.1](../roadmap.md#11--team-operations). Teg added on
+2027-01-01, after the approval, that `bootstrap` and `teardown` are
+marked as deprecated already from 0.4 (points 4 and 5).
 
 ## Context
 
@@ -134,19 +136,24 @@ Alternatives:
 - **`urbex apply --platform`** for the platform only, and `urbex apply`
   without arguments refused: more explicit, one more flag to learn.
 
-### 4. `bootstrap`: an alias for one release, then removed
+### 4. `bootstrap`: deprecated from 0.4, an alias in 1.1, then removed
 
-- In the release that ships this ADR, `urbex bootstrap` runs `urbex
-  apply` (no environment) and prints that it is deprecated. Its flags
-  move:
+- From 0.4, `urbex bootstrap` prints that it is deprecated
+  ([urbforge/urbex-cli#254](https://github.com/urbforge/urbex-cli/issues/254)).
+  It works as before, and until 1.1 it is still the command to use: the
+  notice says so, and doesn't send users to a command that doesn't exist
+  yet.
+- In 1.1, the release that ships this ADR, `urbex bootstrap` runs `urbex
+  apply` (no environment) and still prints that it is deprecated. Its
+  flags move:
   - `--dry-run` becomes `urbex plan`;
   - `--restore`, `--config` and `--at` become `urbex apply --restore
     [--config <folder>] [--at <time>]` and `urbex apply --config
     <folder>`: creating the platform from its backups is still creating
     the platform. They take no environment; `urbex restore <env>` keeps
     restoring each one.
-- The next minor release removes it. The docs, the plugin's skills and
-  the e2e move to `urbex apply` in the first one.
+- The release after 1.1 removes it. The docs, the plugin's skills and
+  the e2e move to `urbex apply` in 1.1.
 - Alternative: **remove it at once**. What
   [1.0 promises](../roadmap.md#10--production-ready) covers the two
   files, not the commands, so that is allowed, but `docs/upgrading.md`,
@@ -161,7 +168,9 @@ Alternatives:
 | `urbex destroy --platform` | What `urbex teardown` does: refuses while any environment exists, without `--yes` only says what it would destroy, keeps the GitOps working copy and the credentials it must keep. |
 | `urbex destroy` | Refused: an environment or `--platform` is always named. |
 
-`teardown` stays one release as a deprecated alias, like `bootstrap`.
+`teardown` follows `bootstrap`: marked as deprecated from 0.4
+(urbforge/urbex-cli#254) and still the command to use until 1.1, an
+alias of `urbex destroy --platform` in 1.1, removed one release later.
 
 Alternative: **keep `teardown`** as a separate verb. Deleting the
 platform deletes every project's repo and images on the forge, and a
@@ -202,6 +211,8 @@ and is left to it.
 
 ## Consequences
 
+- urbforge/urbex-cli#254 marks `bootstrap` and `teardown` as deprecated
+  in 0.4, before their replacements exist.
 - urbforge/urbex-cli#25 implements these decisions:
   - `apply` and `plan` with an optional environment, the fingerprint
     in `state/platform/applied.yaml`;
