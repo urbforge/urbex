@@ -12,6 +12,25 @@ or the `CHANGELOG.md` of [urbex-cli](https://github.com/urbforge/urbex-cli/blob/
 and of [this repository](../CHANGELOG.md): their *Breaking* and
 *Upgrading* sections say when a command is needed after upgrading.
 
+## What changes in 1.1
+
+`urbex bootstrap` and `urbex teardown` are deprecated from 0.4: each
+prints a note on standard error. **Nothing to do yet**: they work as
+before, and until 1.1 they are still the commands to use. The ones in
+the right column don't work before 1.1: today `urbex apply` and `urbex
+plan` need an environment.
+
+| Until 1.1 | From 1.1 |
+|---|---|
+| `urbex bootstrap` | `urbex apply` |
+| `urbex bootstrap --dry-run` | `urbex plan` |
+| `urbex bootstrap --restore`, `--config`, `--at` | `urbex apply` with the same flags |
+| `urbex teardown` | `urbex destroy --platform` |
+
+In 1.1 the old commands still work, as aliases of the new ones. The
+release after it removes them: change your scripts while you are on 1.1
+([urbforge/urbex-cli#25](https://github.com/urbforge/urbex-cli/issues/25)).
+
 ## From 0.3.1 to 0.3.2
 
 A security release: Keycloak 26.8.3, with the fix for a login bypass
