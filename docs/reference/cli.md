@@ -311,6 +311,11 @@ urbex bootstrap --restore [--config <folder>] [--at <time>] [--gitops-repo <dir>
 urbex bootstrap --config <folder> [--gitops-repo <dir>]
 ```
 
+> **Deprecated from 0.4**: `urbex apply` will replace it in urbex 1.1.
+> Until then, keep using `urbex bootstrap`: it works as before, and
+> prints a note on standard error. See [what changes in
+> 1.1](../upgrading.md#what-changes-in-11).
+
 Creates the platform: the base-service LXCs, and Forgejo and Komodo wired
 together. Run it once per platform; running it again is safe and is how
 the base services are updated. Its phases, what runs at the same time
@@ -1092,6 +1097,11 @@ Needs: `URBEX_PROXMOX_TOKEN`, `URBEX_AGE_KEY`, the platform credentials,
 ```
 urbex teardown [--gitops-repo <dir>] [--yes] [--events json]
 ```
+
+> **Deprecated from 0.4**: `urbex destroy --platform` will replace it in
+> urbex 1.1. Until then, keep using `urbex teardown`: it works as
+> before, and prints a note on standard error. See [what changes in
+> 1.1](../upgrading.md#what-changes-in-11).
 
 Destroys the platform `urbex bootstrap` created: the inverse of
 `bootstrap`.
