@@ -268,9 +268,9 @@ services:
   theirs. The machine's own metrics carry the group's name as `service`.
 - **Taking an application out** gives back its cores and memory, not its
   disk: the machine keeps the size it has, and an application added later
-  grows it only if the new sum is larger. The application's container
-  keeps running, though: remove its Stack and folder by hand, with the
-  rest that [`apply` leaves behind](../known-limitations.md#projects-and-deploys).
+  grows it only if the new sum is larger. The others keep running, with
+  no restart. With named volumes it needs `--delete-data`, which empties
+  them: the empty volumes stay on the machine until it is destroyed.
 - **Each application keeps** its own Komodo Stack, folder in the GitOps
   repo, internal name (all pointing to the group's address), port,
   healthcheck and version. Their containers' logs and metrics carry their
@@ -374,7 +374,8 @@ by `apply`, since Proxmox deletes an LXC's volumes with it (see [known
 limitations](../known-limitations.md)). `urbex destroy` deletes the
 volumes only with `--delete-data`. So does `urbex apply` for an
 application removed from `urbex.yaml`: without the flag it refuses, since
-Terraform deletes the LXC and Proxmox its volumes. A volume removed from
+Terraform deletes the LXC and Proxmox its volumes; on the machine of an
+[LXC group](#lxc-groups), which stays, `apply` empties them. A volume removed from
 `urbex.yaml` is no longer mounted in the container, but stays on the LXC
 until `urbex destroy --delete-data`.
 
@@ -660,6 +661,6 @@ command uses them yet (see [`status.md`](../status.md)).
 | A new service | `urbex apply <env>` in each environment. |
 | `public` | `urbex apply <env>` (it routes or unroutes the service). |
 | `frontend` added | `urbex apply <env>` in each environment. |
-| A removed service | `urbex apply <env>` deletes its LXC, refusing one with named volumes unless `--delete-data`. Remove its Stack, folder, routes and internal DNS record by hand ([known limitations](../known-limitations.md#projects-and-deploys)). |
+| A removed service | `urbex apply <env>` deletes it from the environment, with its LXC if no other service is on it, refusing one with named volumes unless `--delete-data`. `urbex plan <env>` names it first ([what goes](cli.md#services-removed-from-urbexyaml)). |
 | `env` | `urbex apply <env>`: variables added, changed or removed reach the service, which restarts; `urbex plan <env>` names them first. Values edited by hand in `config.env` are kept ([`config.env`](gitops-repo.md#configenv)). `apply` uses the `urbex.yaml` you have, whatever release the environment runs. |
 | `observability.logs` | `urbex apply <env>` (it installs or removes the log agent). |

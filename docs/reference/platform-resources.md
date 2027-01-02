@@ -254,7 +254,7 @@ Unlike Cloudflare, these exist regardless of `cloudflare.accountId`/
 | Zone (Primary) | `dns.zone`, by default `<cloudflare.name>.<domain>` (a zone named after `domain`, from an older urbex, is moved and deleted) | `urbex bootstrap` | `urbex teardown` (the LXC itself) |
 | Forwarders (server setting) | `dns.forwarders`, by default `proxmox.network.dnsServers` or the gateway | `urbex bootstrap` | `urbex teardown` (the LXC itself) |
 | A records, platform | `git`, `komodo`, `hooks`, `auth`, `dns`, `grafana`, `prometheus`, `loki`, `tunnel` (with Cloudflare) under the zone | `urbex bootstrap` | `urbex teardown` (the LXC itself) |
-| A records, projects | `<service>.<env>.<project>.<zone>`, `<service>.<project>.<zone>` in prod - every declared service, whether or not it's `public: true` | `urbex apply <env>` | `urbex destroy <env>` only - removing a service from `urbex.yaml` leaves its record behind, like its Stack (see [known limitations](../known-limitations.md#projects-and-deploys)) |
+| A records, projects | `<service>.<env>.<project>.<zone>`, `<service>.<project>.<zone>` in prod - every declared service, whether or not it's `public: true` | `urbex apply <env>` | `urbex destroy <env>`, or `urbex apply <env>` once the service is out of `urbex.yaml` |
 
 ## Cloudflare
 
