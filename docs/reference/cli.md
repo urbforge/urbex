@@ -480,7 +480,8 @@ and remove, those kept because they were edited by hand, and those a
 secret wins over - never their values
 ([`config.env`](gitops-repo.md#configenv)). It also names the [services
 removed from `urbex.yaml`](#services-removed-from-urbexyaml) and what
-`apply` deletes of each.
+`apply` deletes of each, and the [applications that move to another
+machine](#applications-that-move-to-another-machine), if Komodo answers.
 
 Before any Terraform command, `plan`, `apply`, and `destroy` drop from
 the Terraform state the LXCs that no longer exist on Proxmox (deleted by
@@ -617,6 +618,27 @@ again. `urbex destroy` deletes them too.
 To keep a service running, keep it in `urbex.yaml`. Running `apply` with
 an older copy of the file, such as an old branch, deletes the services
 that copy lacks: read `plan` first.
+
+#### Applications that move to another machine
+
+An application whose [`lxc`](manifest.md#lxc-groups) changed runs only on
+its new machine after `apply`. `urbex plan <env>` says from which machine
+to which it moves, and that it is down in between.
+
+`apply` takes it down on the old machine before it changes the
+infrastructure, so **the application is down until `apply` starts it on
+the new one**: some minutes, if that machine has to be created. The other applications of the
+old group are not restarted. Named volumes stay on the old machine, with
+their data.
+
+If the old machine doesn't answer, `apply` stops and says that the
+application may still be running there. Run it again once the machine
+answers.
+
+Every `apply` also looks, on each machine of the environment, for
+containers of applications that run on another one, and takes them down.
+So the first `apply` with this version removes the copies that moves made
+with an older one left running.
 
 Needs: `URBEX_PROXMOX_TOKEN`, `URBEX_AGE_KEY`, the platform credentials
 from bootstrap, `terraform`, `ansible-playbook`, `git`, the SSH agent.
